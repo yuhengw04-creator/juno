@@ -1,0 +1,418 @@
+<mujoco model="juno">
+  <!-- Juno B for mjlab, greeting task version: same as juno_mjlab.xml but the neck (neck_yaw) and head (head_nod)
+       joints move. Made by make_mjlab_xml.py (keep-head option) from the checked juno.xml (11/23). No actuators here. -->
+  <compiler angle="radian" meshdir="meshes" inertiafromgeom="false" autolimits="true" />
+  <default>
+    <default class="juno">
+      <geom contype="0" conaffinity="0" />
+      <default class="visual">
+        <geom type="mesh" group="2" contype="0" conaffinity="0" density="0" />
+      </default>
+      <default class="collision">
+        <geom group="3" contype="2" conaffinity="1" condim="3" friction="0.8 0.02 0.01" rgba="0.8 0.3 0.3 0.3" />
+      </default>
+      <default class="roller">
+        <geom group="2" contype="2" conaffinity="1" condim="3" friction="0.9 0.02 0.01" rgba="0.1 0.1 0.1 1" priority="1" />
+        <joint damping="0.00002" armature="0.000001" frictionloss="0" />
+      </default>
+      <default class="leg">
+        <joint damping="0.4" armature="0.01" frictionloss="0.03" />
+      </default>
+      <default class="neck">
+        <joint damping="0.4" armature="0.01" frictionloss="0.02" />
+      </default>
+      <default class="wheel">
+        <joint damping="0.02" armature="0.002" frictionloss="0.02" />
+      </default>
+    </default>
+  </default>
+  <asset>
+    <mesh name="base_servo" file="base_servo.stl" inertia="shell" />
+    <mesh name="base_shell" file="base_shell.stl" inertia="shell" />
+    <mesh name="FL_thigh_shell" file="FL_thigh_shell.stl" inertia="shell" />
+    <mesh name="FL_thigh_servo" file="FL_thigh_servo.stl" inertia="shell" />
+    <mesh name="FL_shin_shell" file="FL_shin_shell.stl" inertia="shell" />
+    <mesh name="FL_shin_metal" file="FL_shin_metal.stl" inertia="shell" />
+    <mesh name="FL_wheel_metal" file="FL_wheel_metal.stl" inertia="shell" />
+    <mesh name="FR_thigh_shell" file="FR_thigh_shell.stl" inertia="shell" />
+    <mesh name="FR_thigh_servo" file="FR_thigh_servo.stl" inertia="shell" />
+    <mesh name="FR_shin_shell" file="FR_shin_shell.stl" inertia="shell" />
+    <mesh name="FR_shin_metal" file="FR_shin_metal.stl" inertia="shell" />
+    <mesh name="FR_wheel_metal" file="FR_wheel_metal.stl" inertia="shell" />
+    <mesh name="RL_thigh_shell" file="RL_thigh_shell.stl" inertia="shell" />
+    <mesh name="RL_thigh_servo" file="RL_thigh_servo.stl" inertia="shell" />
+    <mesh name="RL_shin_shell" file="RL_shin_shell.stl" inertia="shell" />
+    <mesh name="RL_shin_metal" file="RL_shin_metal.stl" inertia="shell" />
+    <mesh name="RL_wheel_metal" file="RL_wheel_metal.stl" inertia="shell" />
+    <mesh name="RR_thigh_shell" file="RR_thigh_shell.stl" inertia="shell" />
+    <mesh name="RR_thigh_servo" file="RR_thigh_servo.stl" inertia="shell" />
+    <mesh name="RR_shin_shell" file="RR_shin_shell.stl" inertia="shell" />
+    <mesh name="RR_shin_metal" file="RR_shin_metal.stl" inertia="shell" />
+    <mesh name="RR_wheel_metal" file="RR_wheel_metal.stl" inertia="shell" />
+    <mesh name="neck_shell" file="neck_shell.stl" inertia="shell" />
+    <mesh name="head_shell" file="head_shell.stl" inertia="shell" />
+    <mesh name="head_servo" file="head_servo.stl" inertia="shell" />
+    <material name="shell" rgba="0.93 0.93 0.91 1" />
+    <material name="servo" rgba="0.12 0.12 0.13 1" />
+    <material name="metal" rgba="0.62 0.64 0.66 1" />
+    <material name="hub" rgba="0.15 0.15 0.15 1" />
+  </asset>
+  <worldbody>
+    <body name="base" pos="0 0 0.34" childclass="juno">
+      <freejoint name="root" />
+      <inertial pos="-0.0250205 -0.000239762 -0.00479991" mass="1.28469" fullinertia="0.00457546 0.0116878 0.0127896 -2.20607e-05 0.000167713 -1.43624e-05" />
+      <geom class="visual" mesh="base_servo" material="servo" />
+      <geom class="visual" mesh="base_shell" material="shell" />
+      <geom class="collision" type="box" pos="-0.0035 0 -0.0095" size="0.168 0.08 0.034" name="base_collision" />
+      <site name="imu" pos="0 0 0" size="0.006" rgba="1 0.3 0.1 1" />
+      <body name="FL_thigh" pos="0.12 0.0859 -0.018">
+        <joint name="FL_hip" class="leg" axis="0 1 0" range="-0.78540 1.04720" />
+        <inertial pos="0.00102932 0.00308954 -0.0757457" mass="0.123354" fullinertia="0.0001715 0.000160954 3.21244e-05 5.65734e-09 -6.75914e-06 -8.86009e-06" />
+        <geom class="visual" mesh="FL_thigh_shell" material="shell" />
+        <geom class="visual" mesh="FL_thigh_servo" material="servo" />
+        <geom class="collision" type="capsule" fromto="0 0.00024 -0.008 0 0.0008 -0.112" size="0.014" name="FL_thigh_collision" />
+        <body name="FL_shin" pos="0 0.0008 -0.12">
+          <joint name="FL_knee" class="leg" axis="0 1 0" range="-1.91986 0.34907" />
+          <inertial pos="-9.23287e-06 -0.00730257 -0.116843" mass="0.187468" fullinertia="0.000424406 0.000376332 6.68872e-05 4.56797e-08 1.89579e-07 -4.08005e-05" />
+          <geom class="visual" mesh="FL_shin_shell" material="shell" />
+          <geom class="visual" mesh="FL_shin_metal" material="metal" />
+          <geom class="collision" type="capsule" fromto="0 0 -0.008 0 0 -0.128" size="0.014" name="FL_shin_collision" />
+          <geom class="collision" type="capsule" fromto="0 -0.03874 -0.15 0 0.00726 -0.15" size="0.0122" name="FL_motor_collision" />
+          <site name="FL_foot" pos="0 0.04726 -0.15" size="0.008" rgba="0.2 0.8 0.3 1" group="5" />
+          <body name="FL_wheel" pos="0 0.04726 -0.15">
+            <joint name="FL_wheel" class="wheel" axis="0 1 0" />
+            <inertial pos="-2.27374e-16 -0.000467079 3.97904e-16" mass="0.0754545" fullinertia="1.89355e-05 2.50584e-05 1.89355e-05 -1.12104e-18 1.6759e-18 2.29554e-18" />
+            <geom class="visual" mesh="FL_wheel_metal" material="metal" />
+            <geom class="visual" type="cylinder" size="0.026 0.015" quat="0.7071068 0.7071068 0 0" material="hub" />
+            <body name="FL_roller0" pos="0 0 0.0319" quat="0.707107 -0.5 0.5 0">
+              <joint name="FL_roller0" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller0_collision" />
+            </body>
+            <body name="FL_roller1" pos="0.01595 0 0.0276262" quat="0.568527 -0.621876 0.53856 0">
+              <joint name="FL_roller1" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller1_collision" />
+            </body>
+            <body name="FL_roller2" pos="0.0276262 0 0.01595" quat="0.440243 -0.803087 0.401544 0">
+              <joint name="FL_roller2" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller2_collision" />
+            </body>
+            <body name="FL_roller3" pos="0.0319 0 1.95331e-18" quat="0.382683 -0.92388 5.65713e-17 0">
+              <joint name="FL_roller3" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller3_collision" />
+            </body>
+            <body name="FL_roller4" pos="0.0276262 0 -0.01595" quat="0.440243 -0.803087 -0.401544 0">
+              <joint name="FL_roller4" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller4_collision" />
+            </body>
+            <body name="FL_roller5" pos="0.01595 0 -0.0276262" quat="0.568527 -0.621876 -0.53856 0">
+              <joint name="FL_roller5" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller5_collision" />
+            </body>
+            <body name="FL_roller6" pos="3.90662e-18 0 -0.0319" quat="0.707107 -0.5 -0.5 0">
+              <joint name="FL_roller6" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller6_collision" />
+            </body>
+            <body name="FL_roller7" pos="-0.01595 0 -0.0276262" quat="0.822664 -0.429766 -0.372188 0">
+              <joint name="FL_roller7" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller7_collision" />
+            </body>
+            <body name="FL_roller8" pos="-0.0276262 0 -0.01595" quat="0.897879 -0.393765 -0.196883 0">
+              <joint name="FL_roller8" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller8_collision" />
+            </body>
+            <body name="FL_roller9" pos="-0.0319 0 -5.85993e-18" quat="0.92388 -0.382683 -7.02978e-17 0">
+              <joint name="FL_roller9" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller9_collision" />
+            </body>
+            <body name="FL_roller10" pos="-0.0276262 0 0.01595" quat="0.897879 -0.393765 0.196883 0">
+              <joint name="FL_roller10" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller10_collision" />
+            </body>
+            <body name="FL_roller11" pos="-0.01595 0 0.0276262" quat="0.822664 -0.429766 0.372188 0">
+              <joint name="FL_roller11" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FL_roller11_collision" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="FR_thigh" pos="0.12 -0.0859 -0.018">
+        <joint name="FR_hip" class="leg" axis="0 1 0" range="-0.78540 1.04720" />
+        <inertial pos="0.00102932 -0.00308954 -0.0757457" mass="0.123354" fullinertia="0.0001715 0.000160954 3.21244e-05 -5.65734e-09 -6.75914e-06 8.86009e-06" />
+        <geom class="visual" mesh="FR_thigh_shell" material="shell" />
+        <geom class="visual" mesh="FR_thigh_servo" material="servo" />
+        <geom class="collision" type="capsule" fromto="0 -0.00024 -0.008 0 -0.0008 -0.112" size="0.014" name="FR_thigh_collision" />
+        <body name="FR_shin" pos="0 -0.0008 -0.12">
+          <joint name="FR_knee" class="leg" axis="0 1 0" range="-1.91986 0.34907" />
+          <inertial pos="-9.23287e-06 0.00730257 -0.116843" mass="0.187468" fullinertia="0.000424406 0.000376332 6.68872e-05 -4.56797e-08 1.89579e-07 4.08005e-05" />
+          <geom class="visual" mesh="FR_shin_shell" material="shell" />
+          <geom class="visual" mesh="FR_shin_metal" material="metal" />
+          <geom class="collision" type="capsule" fromto="0 0 -0.008 0 0 -0.128" size="0.014" name="FR_shin_collision" />
+          <geom class="collision" type="capsule" fromto="0 0.03874 -0.15 0 -0.00726 -0.15" size="0.0122" name="FR_motor_collision" />
+          <site name="FR_foot" pos="0 -0.04726 -0.15" size="0.008" rgba="0.2 0.8 0.3 1" group="5" />
+          <body name="FR_wheel" pos="0 -0.04726 -0.15">
+            <joint name="FR_wheel" class="wheel" axis="0 1 0" />
+            <inertial pos="-4.26326e-17 0.000467079 1.7053e-16" mass="0.0754545" fullinertia="1.89355e-05 2.50584e-05 1.89355e-05 3.24679e-19 6.72853e-19 -1.04132e-18" />
+            <geom class="visual" mesh="FR_wheel_metal" material="metal" />
+            <geom class="visual" type="cylinder" size="0.026 0.015" quat="0.7071068 0.7071068 0 0" material="hub" />
+            <body name="FR_roller0" pos="0 0 0.0319" quat="0.707107 0.5 0.5 -0">
+              <joint name="FR_roller0" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller0_collision" />
+            </body>
+            <body name="FR_roller1" pos="0.01595 0 0.0276262" quat="0.568527 0.621876 0.53856 -0">
+              <joint name="FR_roller1" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller1_collision" />
+            </body>
+            <body name="FR_roller2" pos="0.0276262 0 0.01595" quat="0.440243 0.803087 0.401544 -0">
+              <joint name="FR_roller2" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller2_collision" />
+            </body>
+            <body name="FR_roller3" pos="0.0319 0 1.95331e-18" quat="0.382683 0.92388 5.65713e-17 -0">
+              <joint name="FR_roller3" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller3_collision" />
+            </body>
+            <body name="FR_roller4" pos="0.0276262 0 -0.01595" quat="0.440243 0.803087 -0.401544 0">
+              <joint name="FR_roller4" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller4_collision" />
+            </body>
+            <body name="FR_roller5" pos="0.01595 0 -0.0276262" quat="0.568527 0.621876 -0.53856 0">
+              <joint name="FR_roller5" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller5_collision" />
+            </body>
+            <body name="FR_roller6" pos="3.90662e-18 0 -0.0319" quat="0.707107 0.5 -0.5 0">
+              <joint name="FR_roller6" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller6_collision" />
+            </body>
+            <body name="FR_roller7" pos="-0.01595 0 -0.0276262" quat="0.822664 0.429766 -0.372188 0">
+              <joint name="FR_roller7" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller7_collision" />
+            </body>
+            <body name="FR_roller8" pos="-0.0276262 0 -0.01595" quat="0.897879 0.393765 -0.196883 0">
+              <joint name="FR_roller8" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller8_collision" />
+            </body>
+            <body name="FR_roller9" pos="-0.0319 0 -5.85993e-18" quat="0.92388 0.382683 -7.02978e-17 0">
+              <joint name="FR_roller9" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller9_collision" />
+            </body>
+            <body name="FR_roller10" pos="-0.0276262 0 0.01595" quat="0.897879 0.393765 0.196883 -0">
+              <joint name="FR_roller10" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller10_collision" />
+            </body>
+            <body name="FR_roller11" pos="-0.01595 0 0.0276262" quat="0.822664 0.429766 0.372188 -0">
+              <joint name="FR_roller11" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="FR_roller11_collision" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="RL_thigh" pos="-0.12 0.0859 -0.018">
+        <joint name="RL_hip" class="leg" axis="0 1 0" range="-0.78540 1.04720" />
+        <inertial pos="-0.000824174 0.00312747 -0.075565" mass="0.123565" fullinertia="0.000173944 0.000163382 3.23169e-05 -5.66366e-07 4.35404e-06 -9.35411e-06" />
+        <geom class="visual" mesh="RL_thigh_shell" material="shell" />
+        <geom class="visual" mesh="RL_thigh_servo" material="servo" />
+        <geom class="collision" type="capsule" fromto="0 0.00024 -0.008 0 0.0008 -0.112" size="0.014" name="RL_thigh_collision" />
+        <body name="RL_shin" pos="0 0.0008 -0.12">
+          <joint name="RL_knee" class="leg" axis="0 1 0" range="-1.91986 0.34907" />
+          <inertial pos="-9.23287e-06 -0.00730257 -0.116843" mass="0.187468" fullinertia="0.000424406 0.000376332 6.68872e-05 4.56797e-08 1.89579e-07 -4.08005e-05" />
+          <geom class="visual" mesh="RL_shin_shell" material="shell" />
+          <geom class="visual" mesh="RL_shin_metal" material="metal" />
+          <geom class="collision" type="capsule" fromto="0 0 -0.008 0 0 -0.128" size="0.014" name="RL_shin_collision" />
+          <geom class="collision" type="capsule" fromto="0 -0.03874 -0.15 0 0.00726 -0.15" size="0.0122" name="RL_motor_collision" />
+          <site name="RL_foot" pos="0 0.04726 -0.15" size="0.008" rgba="0.2 0.8 0.3 1" group="5" />
+          <body name="RL_wheel" pos="0 0.04726 -0.15">
+            <joint name="RL_wheel" class="wheel" axis="0 1 0" />
+            <inertial pos="4.26326e-17 -0.000467079 1.7053e-16" mass="0.0754545" fullinertia="1.89355e-05 2.50584e-05 1.89355e-05 3.24679e-19 -6.72853e-19 1.04132e-18" />
+            <geom class="visual" mesh="RL_wheel_metal" material="metal" />
+            <geom class="visual" type="cylinder" size="0.026 0.015" quat="0.7071068 0.7071068 0 0" material="hub" />
+            <body name="RL_roller0" pos="0 0 0.0319" quat="0.707107 0.5 0.5 -0">
+              <joint name="RL_roller0" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller0_collision" />
+            </body>
+            <body name="RL_roller1" pos="0.01595 0 0.0276262" quat="0.568527 0.621876 0.53856 -0">
+              <joint name="RL_roller1" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller1_collision" />
+            </body>
+            <body name="RL_roller2" pos="0.0276262 0 0.01595" quat="0.440243 0.803087 0.401544 -0">
+              <joint name="RL_roller2" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller2_collision" />
+            </body>
+            <body name="RL_roller3" pos="0.0319 0 1.95331e-18" quat="0.382683 0.92388 5.65713e-17 -0">
+              <joint name="RL_roller3" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller3_collision" />
+            </body>
+            <body name="RL_roller4" pos="0.0276262 0 -0.01595" quat="0.440243 0.803087 -0.401544 0">
+              <joint name="RL_roller4" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller4_collision" />
+            </body>
+            <body name="RL_roller5" pos="0.01595 0 -0.0276262" quat="0.568527 0.621876 -0.53856 0">
+              <joint name="RL_roller5" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller5_collision" />
+            </body>
+            <body name="RL_roller6" pos="3.90662e-18 0 -0.0319" quat="0.707107 0.5 -0.5 0">
+              <joint name="RL_roller6" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller6_collision" />
+            </body>
+            <body name="RL_roller7" pos="-0.01595 0 -0.0276262" quat="0.822664 0.429766 -0.372188 0">
+              <joint name="RL_roller7" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller7_collision" />
+            </body>
+            <body name="RL_roller8" pos="-0.0276262 0 -0.01595" quat="0.897879 0.393765 -0.196883 0">
+              <joint name="RL_roller8" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller8_collision" />
+            </body>
+            <body name="RL_roller9" pos="-0.0319 0 -5.85993e-18" quat="0.92388 0.382683 -7.02978e-17 0">
+              <joint name="RL_roller9" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller9_collision" />
+            </body>
+            <body name="RL_roller10" pos="-0.0276262 0 0.01595" quat="0.897879 0.393765 0.196883 -0">
+              <joint name="RL_roller10" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller10_collision" />
+            </body>
+            <body name="RL_roller11" pos="-0.01595 0 0.0276262" quat="0.822664 0.429766 0.372188 -0">
+              <joint name="RL_roller11" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RL_roller11_collision" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="RR_thigh" pos="-0.12 -0.0859 -0.018">
+        <joint name="RR_hip" class="leg" axis="0 1 0" range="-0.78540 1.04720" />
+        <inertial pos="-0.000824174 -0.00312747 -0.075565" mass="0.123565" fullinertia="0.000173944 0.000163382 3.23169e-05 5.66366e-07 4.35404e-06 9.35411e-06" />
+        <geom class="visual" mesh="RR_thigh_shell" material="shell" />
+        <geom class="visual" mesh="RR_thigh_servo" material="servo" />
+        <geom class="collision" type="capsule" fromto="0 -0.00024 -0.008 0 -0.0008 -0.112" size="0.014" name="RR_thigh_collision" />
+        <body name="RR_shin" pos="0 -0.0008 -0.12">
+          <joint name="RR_knee" class="leg" axis="0 1 0" range="-1.91986 0.34907" />
+          <inertial pos="-9.23287e-06 0.00730257 -0.116843" mass="0.187468" fullinertia="0.000424406 0.000376332 6.68872e-05 -4.56797e-08 1.89579e-07 4.08005e-05" />
+          <geom class="visual" mesh="RR_shin_shell" material="shell" />
+          <geom class="visual" mesh="RR_shin_metal" material="metal" />
+          <geom class="collision" type="capsule" fromto="0 0 -0.008 0 0 -0.128" size="0.014" name="RR_shin_collision" />
+          <geom class="collision" type="capsule" fromto="0 0.03874 -0.15 0 -0.00726 -0.15" size="0.0122" name="RR_motor_collision" />
+          <site name="RR_foot" pos="0 -0.04726 -0.15" size="0.008" rgba="0.2 0.8 0.3 1" group="5" />
+          <body name="RR_wheel" pos="0 -0.04726 -0.15">
+            <joint name="RR_wheel" class="wheel" axis="0 1 0" />
+            <inertial pos="2.27374e-16 0.000467079 3.97904e-16" mass="0.0754545" fullinertia="1.89355e-05 2.50584e-05 1.89355e-05 -1.12104e-18 -1.6759e-18 -2.29554e-18" />
+            <geom class="visual" mesh="RR_wheel_metal" material="metal" />
+            <geom class="visual" type="cylinder" size="0.026 0.015" quat="0.7071068 0.7071068 0 0" material="hub" />
+            <body name="RR_roller0" pos="0 0 0.0319" quat="0.707107 -0.5 0.5 0">
+              <joint name="RR_roller0" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller0_collision" />
+            </body>
+            <body name="RR_roller1" pos="0.01595 0 0.0276262" quat="0.568527 -0.621876 0.53856 0">
+              <joint name="RR_roller1" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller1_collision" />
+            </body>
+            <body name="RR_roller2" pos="0.0276262 0 0.01595" quat="0.440243 -0.803087 0.401544 0">
+              <joint name="RR_roller2" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller2_collision" />
+            </body>
+            <body name="RR_roller3" pos="0.0319 0 1.95331e-18" quat="0.382683 -0.92388 5.65713e-17 0">
+              <joint name="RR_roller3" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller3_collision" />
+            </body>
+            <body name="RR_roller4" pos="0.0276262 0 -0.01595" quat="0.440243 -0.803087 -0.401544 0">
+              <joint name="RR_roller4" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller4_collision" />
+            </body>
+            <body name="RR_roller5" pos="0.01595 0 -0.0276262" quat="0.568527 -0.621876 -0.53856 0">
+              <joint name="RR_roller5" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller5_collision" />
+            </body>
+            <body name="RR_roller6" pos="3.90662e-18 0 -0.0319" quat="0.707107 -0.5 -0.5 0">
+              <joint name="RR_roller6" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller6_collision" />
+            </body>
+            <body name="RR_roller7" pos="-0.01595 0 -0.0276262" quat="0.822664 -0.429766 -0.372188 0">
+              <joint name="RR_roller7" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller7_collision" />
+            </body>
+            <body name="RR_roller8" pos="-0.0276262 0 -0.01595" quat="0.897879 -0.393765 -0.196883 0">
+              <joint name="RR_roller8" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller8_collision" />
+            </body>
+            <body name="RR_roller9" pos="-0.0319 0 -5.85993e-18" quat="0.92388 -0.382683 -7.02978e-17 0">
+              <joint name="RR_roller9" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller9_collision" />
+            </body>
+            <body name="RR_roller10" pos="-0.0276262 0 0.01595" quat="0.897879 -0.393765 0.196883 0">
+              <joint name="RR_roller10" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller10_collision" />
+            </body>
+            <body name="RR_roller11" pos="-0.01595 0 0.0276262" quat="0.822664 -0.429766 0.372188 0">
+              <joint name="RR_roller11" class="roller" axis="0 0 1" />
+              <inertial pos="0 0 0" mass="0.003" diaginertia="2.694e-07 2.694e-07 5.88e-08" />
+              <geom class="roller" type="ellipsoid" size="0.007 0.007 0.02" name="RR_roller11_collision" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="neck" pos="0.1255 0 0.0164">
+        <joint name="neck_yaw" class="neck" axis="0 0 1" range="-1.04720 1.04720" />
+        <inertial pos="0.0387268 -0.0018863 0.0793625" mass="0.0207038" fullinertia="4.89812e-05 6.463e-05 3.19344e-05 -3.28214e-08 -2.90638e-05 -4.62137e-08" />
+        <geom class="visual" mesh="neck_shell" material="shell" />
+        <geom class="collision" type="capsule" fromto="0 0 0.02 0.0946401 0 0.14616" size="0.014" name="neck_collision" />
+        <body name="head" pos="0.0946401 0 0.15616">
+          <joint name="head_nod" class="neck" axis="0 1 0" range="-0.78540 0.78540" />
+          <inertial pos="0.0150814 -0.00115268 -0.00265484" mass="0.0900805" fullinertia="4.98891e-05 5.81816e-05 7.3217e-05 -8.02747e-07 3.38656e-06 2.53594e-07" />
+          <geom class="visual" mesh="head_shell" material="shell" />
+          <geom class="visual" mesh="head_servo" material="servo" />
+          <geom class="collision" type="box" pos="0.0242096 3.55271e-18 -0.0175758" size="0.0434748 0.0499046 0.0384536" name="head_collision" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <sensor>
+    <gyro name="imu_ang_vel" site="imu" />
+    <velocimeter name="imu_lin_vel" site="imu" />
+    <accelerometer name="imu_lin_acc" site="imu" />
+    <framezaxis name="imu_upvector" objtype="body" objname="world" reftype="site" refname="imu" />
+    <subtreeangmom name="root_angmom" body="base" />
+  </sensor>
+</mujoco>
