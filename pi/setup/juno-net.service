@@ -1,0 +1,12 @@
+[Unit]
+Description=Juno WiFi: phone hotspot, or Juno's own WiFi if there is none
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/home/leo/juno/setup/juno-net.sh
+
+[Install]
+WantedBy=multi-user.target

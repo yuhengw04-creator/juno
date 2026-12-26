@@ -1,0 +1,5 @@
+numpy
+pyserial
+smbus2
+# optional: on-device speech (ears.py); ears_install.sh installs it and downloads the models
+# sherpa-onnx<2

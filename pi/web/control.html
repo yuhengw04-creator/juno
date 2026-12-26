@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Juno Control</title>
+<style>
+:root{
+  --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --sub:#6E6E73; --line:#E5E5EA; --fill:#EFEFF4;
+  --cy:#00B1D9; --cy2:#0090B4; --cyS:rgba(0,177,217,.14); --bad:#D13438; --warn:#C77700;
+  --floor:#FFFFFF; --wall:#1C1C1E; --unk:#E4E4EA;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000; --card:#1C1C1E; --ink:#F5F5F7; --sub:#98989F; --line:#2C2C2E; --fill:#2C2C2E;
+  --cyS:rgba(0,177,217,.22); --shadow:none; --floor:#3A3A3C; --wall:#F5F5F7; --unk:#1C1C1E;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none}
+body{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px) and (orientation:portrait){.wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}.wide{grid-column:1/-1}}
+.card{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--shadow);min-width:0}
+h2{font-size:13px;font-weight:600;color:var(--sub);margin:0 0 10px;letter-spacing:.01em}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.note{overflow-wrap:anywhere;color:var(--sub);font-size:12px;margin-top:8px;min-height:16px}
+.brand{font:700 22px/1 -apple-system,"SF Pro Display",sans-serif;letter-spacing:-.02em}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--fill);font-size:12px;color:var(--sub);white-space:nowrap}
+.pill b{width:8px;height:8px;border-radius:50%;background:var(--sub)}
+.pill.ok b{background:var(--cy)} .pill.bad b{background:var(--bad)}
+.grow{flex:1}
+.dev{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+/* full screen: every card has this button */
+.fs{border:0;background:var(--fill);color:var(--ink);width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto}
+.fs svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fs .c{display:none}
+.card.full{position:fixed!important;inset:0!important;z-index:40;border-radius:0!important;margin:0!important;max-width:none!important;width:auto!important;height:auto!important;overflow:auto!important;display:block!important;
+  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))!important;box-shadow:none}
+.card.full .fs .o{display:none} .card.full .fs .c{display:inline}
+.card.full .hd h2,.card.full>h2{font-size:17px;color:var(--ink)}
+body.hasfull{overflow:hidden}
+.fx{display:none} .card.full .fx{display:block} .card.full .sm{display:none!important}
+/* status */
+.arm{position:relative;border:0;border-radius:999px;padding:9px 14px;font:600 14px -apple-system,sans-serif;background:var(--fill);color:var(--ink);overflow:hidden;min-width:104px}
+.arm i{position:absolute;inset:0;width:0;background:var(--cyS);transition:none}
+.arm span{position:relative}
+.arm.on{background:var(--cy);color:#fff}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px;margin-top:12px}
+.stat div{background:var(--fill);border-radius:12px;padding:8px 10px;min-width:0}
+.stat small{display:block;color:var(--sub);font-size:11px}
+.stat strong{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.card.full .stat{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card.full .stat div{padding:14px} .card.full .stat strong{font-size:22px}
+/* drive */
+.drive{display:grid;grid-template-columns:1fr 92px;gap:14px;align-items:center}
+.pad{position:relative;aspect-ratio:1/1;max-width:300px;width:100%;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--card) 0 34%,var(--fill) 35% 100%);touch-action:none;box-shadow:inset 0 0 0 1px var(--line)}
+.pad .ring{position:absolute;inset:14%;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}
+.pad .knob{position:absolute;left:50%;top:50%;width:30%;height:30%;margin:-15% 0 0 -15%;border-radius:50%;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.18),inset 0 0 0 1px var(--line);transition:transform .12s}
+.pad.live .knob{transition:none;background:var(--cy);box-shadow:0 4px 14px rgba(0,177,217,.45)}
+.pad .lab{position:absolute;font-size:11px;color:var(--sub)}
+.turn{position:relative;height:260px;width:72px;margin:0 auto;border-radius:36px;background:var(--fill);touch-action:none;box-shadow:inset 0 0 0 1px var(--line)}
+.turn .knob{position:absolute;left:8px;right:8px;height:56px;top:50%;margin-top:-28px;border-radius:28px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.18);transition:transform .12s}
+.turn.live .knob{transition:none;background:var(--cy)}
+.turn .lab{position:absolute;left:0;right:0;text-align:center;font-size:11px;color:var(--sub)}
+.card.full .drive{grid-template-columns:minmax(0,1fr) 110px;max-width:760px;margin:10px auto 0}
+.card.full .pad{max-width:min(520px,70vh)} .card.full .turn{height:min(440px,62vh);width:96px;border-radius:48px} .card.full .turn .knob{height:76px;margin-top:-38px;border-radius:38px}
+.card.full #cDriveRows{max-width:760px;margin:0 auto}
+.row{display:flex;gap:10px;align-items:center;margin-top:12px}
+.row>span:first-child{min-width:82px}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:30px;background:transparent;min-width:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--fill)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--card);box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.val{min-width:46px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+/* moves */
+.moves{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:520px){.moves{grid-template-columns:repeat(4,1fr)}}
+.mv{border:0;border-radius:16px;padding:12px 10px;background:var(--fill);color:var(--ink);font:600 15px -apple-system,sans-serif;text-align:left;position:relative;overflow:hidden;min-height:62px;display:flex;flex-direction:column;justify-content:flex-start}
+.mv small{display:block;font-weight:400;color:var(--sub);font-size:12px;margin-top:3px}
+.mv canvas{display:none;width:100%;aspect-ratio:5/4;border-radius:12px;background:#fff;margin-bottom:8px}
+.mv.run{background:var(--cyS)}
+.mv .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--cy);width:0}
+.mv:disabled{opacity:.45}
+.mv .dur{display:none;color:var(--sub);font-weight:500;font-size:12px}
+.card.full .moves{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:6px}
+.card.full .mv{padding:12px;font-size:18px;min-height:0}
+.card.full .mv canvas{display:block}
+.card.full .mv .dur{display:block}
+.card.full .mv:disabled{opacity:.85}
+.stop{width:100%;border:0;border-radius:20px;padding:20px;font:700 22px -apple-system,"SF Pro Display",sans-serif;letter-spacing:.04em;background:var(--ink);color:var(--card)}
+.stop:active{transform:scale(.99)}
+@media (max-width:859px) and (orientation:portrait){body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}.stopbar{position:fixed;left:0;right:0;bottom:0;margin:0!important;padding:10px max(12px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 70%,transparent);z-index:45}.stop{padding:16px}}
+/* a STOP that is always there in full screen */
+.fstop{display:none;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:60;border:0;border-radius:999px;padding:14px 22px;font:700 17px -apple-system,sans-serif;letter-spacing:.04em;background:var(--ink);color:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+body.hasfull .fstop{display:block}
+@media (max-width:859px) and (orientation:portrait){body.hasfull .fstop{display:none}}
+/* talk */
+.log{height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;-webkit-user-select:text;user-select:text}
+.msg{max-width:86%;padding:8px 12px;border-radius:16px;font-size:14px;line-height:1.35}
+.msg.u{align-self:flex-end;background:var(--cy);color:#fff;border-bottom-right-radius:6px}
+.msg.j{align-self:flex-start;background:var(--fill);border-bottom-left-radius:6px}
+.msg.s{align-self:center;background:none;color:var(--sub);font-size:11px;padding:2px}
+.msg .act{display:block;font-size:11px;color:var(--sub);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:0;border-radius:999px;padding:8px 13px;background:var(--fill);color:var(--ink);font:500 14px -apple-system,sans-serif}
+.send{display:flex;gap:8px;margin-top:10px}
+.send input{flex:1;min-width:0;border:0;border-radius:999px;padding:11px 14px;background:var(--fill);color:var(--ink);font:15px -apple-system,sans-serif;outline:none;-webkit-user-select:text;user-select:text}
+.send button{border:0;border-radius:999px;padding:0 16px;background:var(--cy);color:#fff;font:600 15px -apple-system,sans-serif}
+.mute{border:0;background:none;color:var(--cy2);font:500 13px -apple-system,sans-serif;padding:0;white-space:nowrap}
+.tools{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;align-items:center;min-width:0}
+@media (max-width:430px){#mode{display:none} .tools a{display:none} #cStatus .top{flex-wrap:nowrap}}
+.sec .btn{background:var(--card)} .sec .btn.pri{background:var(--cy)} .sec .btn.on{background:var(--cyS)}
+.ptt{position:relative;width:100%;border:0;border-radius:20px;padding:18px;margin:0 0 10px;background:var(--fill);color:var(--ink);font:700 18px -apple-system,"SF Pro Display",sans-serif;touch-action:none;-webkit-touch-callout:none}
+.ptt small{display:block;font:400 12px -apple-system,sans-serif;color:var(--sub);margin-top:3px}
+.ptt.live{background:var(--cy);color:#fff}
+.ptt.live small{color:rgba(255,255,255,.85)}
+#cTalk.full{display:flex!important;flex-direction:column}
+#cTalk.full .ptt{flex:0 0 38vh;font-size:34px;border-radius:28px} #cTalk.full .ptt small{font-size:16px}
+#cTalk.full .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+#cTalk.full .chip{padding:20px 12px;font-size:19px;font-weight:600;border-radius:18px}
+#cTalk.full .log{flex:1;height:auto;min-height:120px}
+#cTalk.full .msg{font-size:17px}
+#cTalk.full .send input,#cTalk.full .send button{padding:16px;font-size:18px}
+/* legs */
+.legs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:520px){.legs{grid-template-columns:repeat(4,1fr)}}
+.lg{position:relative;overflow:hidden;border:0;border-radius:16px;padding:14px 10px;background:var(--fill);color:var(--ink);font:600 15px -apple-system,sans-serif;text-align:left;min-height:68px}
+.lg small{display:block;font-weight:400;color:var(--sub);font-size:12px;margin-top:3px;position:relative}
+.lg span{position:relative}
+.lg i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--cyS)}
+.lg:disabled{opacity:.45}
+.lg.done{background:var(--cyS)}
+.card.full .lg{min-height:120px;font-size:20px} .card.full .lg small{font-size:14px}
+/* camera */
+.camv{position:relative;width:100%;aspect-ratio:4/3;border-radius:16px;background:var(--fill);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.camv img{width:100%;height:100%;object-fit:contain;display:none}
+.camv img.on{display:block}
+.camv span{color:var(--sub);font-size:13px;padding:12px;text-align:center}
+.camb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.camb button,.btn{border:0;border-radius:999px;padding:9px 14px;background:var(--fill);color:var(--ink);font:600 14px -apple-system,sans-serif}
+.camb button.pri,.btn.pri{background:var(--cy);color:#fff}
+.camb button.on,.btn.on{background:var(--cyS);color:var(--cy2)}
+.btn.bad{color:var(--bad)}
+.camb button:disabled,.btn:disabled{opacity:.5}
+#cCam.full .camv{aspect-ratio:auto;height:calc(100dvh - 150px)}
+/* lidar: the small card shows the live ring and the map side by side; full screen has the tools */
+.lsm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lbox{position:relative;border-radius:14px;background:var(--fill);overflow:hidden;aspect-ratio:1/1;touch-action:none}
+.lbox canvas{width:100%;height:100%;display:block}
+.lbox .tag{position:absolute;left:8px;top:6px;font-size:11px;font-weight:600;color:var(--sub);pointer-events:none}
+.lbox .tag2{position:absolute;left:8px;bottom:6px;right:8px;font-size:11px;color:var(--sub);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lline{display:flex;align-items:baseline;gap:10px;margin-top:10px;flex-wrap:wrap}
+.big{font:700 30px/1 -apple-system,"SF Pro Display",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lexp{width:100%;margin-top:10px;border:0;border-radius:14px;padding:11px 12px;background:var(--cy);color:#fff;font:600 15px -apple-system,sans-serif;text-align:left}
+.lexp small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px}
+.lexp.on{background:var(--ink);color:var(--card)}
+.lfull{display:none}
+#cLidar.full .lsm,#cLidar.full .lsmx{display:none}
+#cLidar.full .lfull{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-top:6px}
+@media (min-width:900px){#cLidar.full .lfull{grid-template-columns:minmax(0,1fr) 360px;height:calc(100dvh - 80px)} #cLidar.full .lmain{min-height:0} #cLidar.full .lside{overflow:auto;min-height:0}}
+.lmain{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:700px){.lmain{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+.lpane{position:relative;border-radius:16px;background:var(--fill);overflow:hidden;touch-action:none}
+.lpane canvas{width:100%;height:100%;display:block}
+.lpane .tag{position:absolute;left:12px;top:10px;font-size:13px;font-weight:600;color:var(--ink);pointer-events:none}
+.lpane .tag2{position:absolute;left:12px;bottom:10px;right:12px;font-size:12px;color:var(--sub);pointer-events:none}
+#mapPane{aspect-ratio:1/1;max-height:calc(100dvh - 100px)}
+#livePane{aspect-ratio:1/1;align-self:start}
+@media (min-width:900px){#mapPane{aspect-ratio:auto;height:100%} .lmain{height:100%}}
+.viewbar{position:absolute;left:10px;right:10px;top:36px;display:flex;gap:6px;flex-wrap:wrap}
+.viewbar .btn{padding:7px 12px;font-size:13px;background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.viewbar .btn.pri{background:var(--cy)}
+.sheet{position:absolute;left:10px;right:10px;bottom:10px;background:var(--card);border-radius:16px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.2);display:none}
+.sheet.on{display:block}
+.sheet input{width:100%;border:0;border-radius:12px;padding:11px 12px;background:var(--fill);color:var(--ink);font:16px -apple-system,sans-serif;outline:none;-webkit-user-select:text;user-select:text;margin:6px 0 8px}
+.sheet .btns{display:flex;gap:8px;flex-wrap:wrap}
+.sec{background:var(--fill);border-radius:16px;padding:12px}
+.sec+.sec{margin-top:10px}
+.sec h3{margin:0 0 8px;font-size:13px;color:var(--sub);font-weight:600}
+.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:3px;flex-wrap:wrap}
+.seg button{border:0;border-radius:999px;padding:7px 12px;background:none;color:var(--sub);font:600 13px -apple-system,sans-serif}
+.seg button.on{background:var(--cy);color:#fff}
+.xstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.xstat div{background:var(--card);border-radius:10px;padding:6px 8px}
+.xstat small{display:block;font-size:10px;color:var(--sub)} .xstat strong{font-size:14px;font-variant-numeric:tabular-nums}
+.maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.mapc{border:0;border-radius:14px;background:var(--card);padding:6px;text-align:left;color:var(--ink);font:600 13px -apple-system,sans-serif;position:relative}
+.mapc canvas{width:100%;aspect-ratio:4/3;display:block;border-radius:10px;background:var(--fill);margin-bottom:5px}
+.mapc small{display:block;font-weight:400;color:var(--sub);font-size:11px}
+.mapc.on{box-shadow:inset 0 0 0 2px var(--cy)}
+.mapc.view{box-shadow:inset 0 0 0 2px var(--ink)}
+.mapc .use{position:absolute;right:10px;top:10px;font-size:10px;font-weight:700;background:var(--cy);color:#fff;border-radius:6px;padding:2px 6px}
+.lbl{display:flex;flex-direction:column;gap:6px}
+.lbl button{border:0;border-radius:12px;background:var(--card);padding:9px 10px;text-align:left;color:var(--ink);font:500 14px -apple-system,sans-serif}
+.lbl button b{color:var(--cy2);margin-right:6px}
+a{color:var(--cy2)}
+.hd{margin-bottom:10px}
+
+/* columns only matter on the big landscape screen; elsewhere the cards flow on their own */
+.col{display:contents}
+#cStatus{order:1} #cTalk{order:2} #cMoves{order:3} #cDrive{order:4} #cCam{order:5} #cLidar{order:6} #cLegs{order:7}
+
+/* phone on its side: three columns */
+@media (orientation:landscape) and (min-width:600px){
+  body{padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  .wrap{max-width:none;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-areas:"talk lidar drive" "talk lidar moves" "cam legs status"}
+  #cStatus{grid-area:status} #cDrive{grid-area:drive} #cMoves{grid-area:moves} #cLegs{grid-area:legs} #cLidar{grid-area:lidar} #cCam{grid-area:cam} #cTalk{grid-area:talk}
+  .card{padding:10px;border-radius:16px}
+  h2{margin-bottom:6px} .hd{margin-bottom:6px}
+  .brand{font-size:18px}
+  .stat{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
+  .drive{grid-template-columns:1fr 60px;gap:8px}
+  .pad{max-width:190px} .turn{height:180px;width:56px}
+  .turn .knob{height:46px;margin-top:-23px;left:6px;right:6px}
+  .moves{grid-template-columns:repeat(2,1fr);gap:8px} .mv{min-height:50px;padding:10px 8px}
+  .legs{grid-template-columns:repeat(2,1fr);gap:8px} .lg{min-height:54px;padding:10px 8px}
+  .big{font-size:24px}
+  .stop{padding:14px;font-size:19px}
+  #cTalk{display:flex;flex-direction:column} #cTalk .log{height:auto;min-height:120px;flex:1}
+  .ptt{padding:22px 14px;font-size:20px}
+}
+
+/* the big landscape screen (unfolded phone, tablet): everything on one screen, no scrolling */
+@media (orientation:landscape) and (min-width:860px) and (min-height:440px){
+  html,body{height:100%;overflow:hidden}
+  body{box-sizing:border-box;height:100dvh}
+  .wrap{height:100%;gap:10px;grid-template-areas:none;grid-template-rows:minmax(0,1fr);
+    grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+  .card{min-height:0;display:flex;flex-direction:column;overflow:hidden;flex:0 0 auto}
+  #cStatus,#cTalk,#cMoves,#cDrive,#cCam,#cLidar,#cLegs{order:0}
+  .wrap .note{display:none}
+  #cStatus .top{flex-wrap:nowrap} #cStatus .brand{font-size:20px} #cStatus #mode{display:none}
+  #cTalk{flex:1 1 0} #cCam{flex:0 1 38%} #cLidar{flex:1 1 0} #cDrive{flex:1 1 0}
+  .pill{font-size:11px;padding:4px 8px}
+  .stat{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
+  .stat div{padding:5px 7px} .stat small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .stat strong{font-size:13px}
+  .arm{min-width:0;padding:7px 12px;font-size:13px}
+  #cDrive .drive{flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 56px;container-type:size;align-items:center}
+  #cDrive .pad{max-width:100%;width:min(calc(100cqw - 66px),100cqh);height:auto;justify-self:center}
+  #cDrive .turn{height:100%;max-height:240px}
+  #cDrive .row{margin-top:4px}
+  .moves{grid-template-columns:repeat(4,1fr);gap:5px} .mv{min-height:40px;padding:8px 4px;font-size:13px} .mv small{display:none}
+  #cMoves .row{margin-top:6px} .stopbar{margin-top:8px!important} .stop{padding:13px;font-size:20px}
+  .legs{grid-template-columns:repeat(4,1fr);gap:6px} .lg{min-height:40px;padding:8px 6px;font-size:13px} .lg small{display:none}
+  #cLidar .lsm{flex:1;min-height:0} #cLidar .lbox{aspect-ratio:auto;min-height:0}
+  #cCam .camv{flex:1;min-height:0;aspect-ratio:auto}
+  #cCam .camb{margin-top:6px;gap:6px;flex-wrap:nowrap} #cCam .camb button{padding:6px 10px;font-size:13px;white-space:nowrap}
+  #cTalk .ptt{padding:20px 12px;margin:0 0 8px;font-size:20px;flex:0 0 auto}
+  #cTalk .log{flex:1;height:auto;min-height:40px}
+  #cTalk .chips{flex-wrap:nowrap;overflow-x:auto;margin-top:6px;gap:6px} #cTalk .chip{white-space:nowrap;padding:6px 11px;font-size:13px}
+  #cTalk .send{margin-top:6px} #cTalk .send input{padding:8px 12px}
+  .card.full .note{display:block}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="col" id="colA">
+  <section class="card wide" id="cTalk" aria-label="Talk to Juno">
+    <div class="top hd" style="flex-wrap:nowrap"><h2 style="margin:0">Talk to Juno</h2><div class="grow"></div>
+      <span class="tools"><button class="mute" id="mute">Voice on</button><button class="mute" id="taps">Read taps: on</button><a href="/" class="mute">Voice page</a></span>
+      <button class="fs" data-fs aria-label="Talk, full screen"><svg class="o" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="c" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <button class="ptt" id="ptt" aria-label="Hold to talk">Hold to talk<small id="pttN">Hold, speak, let go</small></button>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="chips">
+      <button class="chip" data-say="Hey Juno, say hello">Say hello</button>
+      <button class="chip" data-say="Let's go">Go</button>
+      <button class="chip" data-say="Slower">Slower</button>
+      <button class="chip" data-say="Turn left">Left</button>
+      <button class="chip" data-say="Turn right">Right</button>
+      <button class="chip" data-say="Stop">Stop</button>
+      <button class="chip" data-say="What's in front of us?">What's ahead?</button>
+    </div>
+    <form class="send" id="form"><input id="txt" placeholder="Type to Juno" autocomplete="off" enterkeyhint="send" aria-label="Type to Juno"><button>Send</button></form>
+  </section>
+  <section class="card wide" id="cCam">
+    <div class="top hd"><h2 style="margin:0">Camera</h2><div class="grow"></div><span class="pill" id="camP"><b></b><span id="camT">–</span></span>
+      <button class="fs" data-fs aria-label="Camera, full screen"><svg class="o" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="c" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="camv"><img id="camImg" alt="What Juno's camera saw last"><span id="camE">No picture yet. Tap Take photo.</span></div>
+    <div class="camb"><button id="camSnap" class="pri">Take photo</button><button id="camAuto">Auto: off</button><button id="camLook">Ask Juno</button></div>
+  </section>
+  </div>
+  <div class="col" id="colB">
+  <section class="card wide" id="cStatus">
+    <div class="top">
+      <div class="brand">Juno</div>
+      <span class="pill" id="link"><b></b><span id="linkT">connecting</span></span>
+      <span class="pill" id="mode"><b></b><span id="modeT">body</span></span>
+      <div class="grow"></div>
+      <button class="arm" id="arm"><i></i><span id="armT">Hold to arm</span></button>
+      <button class="fs" data-fs aria-label="Status, full screen"><svg class="o" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="c" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="stat">
+      <div><small>Servos</small><strong id="sServo">–</strong></div>
+      <div><small>Servo battery</small><strong id="sVolt">–</strong></div>
+      <div><small>Wheels</small><strong id="sMega">–</strong></div>
+      <div><small>Roll / pitch</small><strong id="sImu">–</strong></div>
+      <div><small>Juno</small><strong id="sJuno">–</strong></div>
+    </div>
+    <div class="note" id="why"></div>
+  </section>
+  <section class="card wide" id="cLidar">
+    <div class="top hd"><h2 style="margin:0">Lidar &amp; maps</h2><span class="dev">dev</span><div class="grow"></div><span class="pill" id="lidP"><b></b><span id="lidT">–</span></span>
+      <button class="fs" data-fs aria-label="Lidar and maps, full screen"><svg class="o" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="c" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="lsm">
+      <div class="lbox"><canvas id="lcvLive"></canvas><span class="tag">Live · 4 m</span><span class="tag2" id="ltagLive"></span></div>
+      <div class="lbox"><canvas id="lcvMap"></canvas><span class="tag" id="lmapName">Map</span><span class="tag2" id="ltagMap"></span></div>
+    </div>
+    <div class="lsmx">
+      <div class="lline"><span style="color:var(--sub);font-size:12px">Nearest ahead</span><span class="big" id="lfront">–</span><div class="grow"></div><span style="color:var(--sub);font-size:12px" id="lsum"></span></div>
+      <button class="lexp" id="lexp">Explore<small>Maps the room by itself, then comes back</small></button>
+      <div class="note" id="lnote">Open full screen for the map list, named spots and explore settings.</div>
+    </div>
+    <div class="lfull">
+      <div class="lmain">
+        <div class="lpane" id="mapPane"><canvas id="fcvMap"></canvas><span class="tag" id="fMapTag">Map</span>
+          <div class="viewbar" id="viewbar"></div>
+          <span class="tag2" id="fMapTag2"></span>
+          <div class="sheet" id="sheet"><div id="sheetT" style="font-weight:600"></div><input id="sheetI" maxlength="30" enterkeyhint="done"><div class="btns" id="sheetB"></div></div>
+        </div>
+        <div class="lpane" id="livePane"><canvas id="fcvLive"></canvas><span class="tag">Live · rings every 1 m · ahead is up</span><span class="tag2" id="fLiveTag"></span></div>
+      </div>
+      <div class="lside">
+        <div class="sec">
+          <h3>Explore</h3>
+          <div class="seg" id="xtime"><button data-s="180">3 min</button><button data-s="300">5 min</button><button data-s="600" class="on">10 min</button><button data-s="1800">Until done</button></div>
+          <button class="lexp" id="lexp2">Explore<small>Goes to the nearest edge of the unknown, again and again, then comes back</small></button>
+          <div class="xstat"><div><small>Phase</small><strong id="xPhase">–</strong></div><div><small>Openings left</small><strong id="xLeft">–</strong></div><div><small>Skipped</small><strong id="xSkip">–</strong></div>
+            <div><small>Time</small><strong id="xTime">–</strong></div><div><small>Driven</small><strong id="xMoved">–</strong></div><div><small>Match</small><strong id="lq">–</strong></div></div>
+          <div class="note" id="xWhy"></div>
+        </div>
+        <div class="sec">
+          <h3>Map in use</h3>
+          <div id="curMap" style="font-weight:600">–</div><div class="note" id="curMapN" style="margin-top:2px"></div>
+          <div class="camb"><button class="btn pri" id="mAddLabel">Add a named spot</button><button class="btn" id="mRename">Rename</button><button class="btn" id="mNew">New map</button><button class="btn" id="mFind">Which map am I on?</button></div>
+        </div>
+        <div class="sec">
+          <h3 id="lblH">Named spots</h3>
+          <div class="lbl" id="lblList"></div>
+        </div>
+        <div class="sec">
+          <h3>Saved maps</h3>
+          <div class="maps" id="maps"></div>
+          <div class="note">Maps save themselves while Juno maps. Tap one to look at it; "Use this map" puts the dog on it.</div>
+        </div>
+        <div class="sec">
+          <h3>Calibrate the lidar</h3>
+          <div class="camb"><button class="btn" id="lfr">Set front</button><button class="btn" id="llf">Set left</button></div>
+          <div class="note">Put a box 30–80 cm straight ahead and tap Set front; then on the dog's left and tap Set left. This starts a new map.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="card wide" id="cLegs">
+    <div class="top hd"><h2 style="margin:0">Legs</h2><span class="dev">dev</span><div class="grow"></div><span class="pill" id="legsP"><b></b><span id="legsT">–</span></span>
+      <button class="fs" data-fs aria-label="Legs, full screen"><svg class="o" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="c" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="legs">
+      <button class="lg" data-a="relax" data-hold="1"><i></i><span>Relax</span><small>Hold 1 s. Legs go limp: hold the dog first</small></button>
+      <button class="lg" data-a="hold"><i></i><span>Lock</span><small>Hold the pose they are in now</small></button>
+      <button class="lg" data-a="stand"><i></i><span>Stand</span><small>Back to the saved pose (armed)</small></button>
+      <button class="lg" data-a="save" data-hold="1"><i></i><span>Save pose</span><small>Hold 1 s. This pose becomes Stand</small></button>
+    </div>
+    <div class="note" id="legsN">To fix a leg: Relax, move it by hand, Lock, then Save pose.</div>
+  </section>
+  </div>
+  <div class="col" id="colC">
+  <section class="card" id="cDrive">
+    <div class="top hd"><h2 style="margin:0">Drive</h2><span class="dev">dev</span><div class="grow"></div>
+      <button class="fs" data-fs aria-label="Drive, full screen"><svg class="o" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="c" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="drive">
+      <div class="pad" id="pad"><div class="ring"></div><span class="lab" style="top:6%;left:50%;transform:translateX(-50%)">Forward</span><span class="lab" style="bottom:6%;left:50%;transform:translateX(-50%)">Back</span><span class="lab" style="left:5%;top:50%;transform:translateY(-50%)">Left</span><span class="lab" style="right:5%;top:50%;transform:translateY(-50%)">Right</span><div class="knob" id="padK"></div></div>
+      <div class="turn" id="turn"><span class="lab" style="top:10px">Turn L</span><span class="lab" style="bottom:10px">Turn R</span><div class="knob" id="turnK"></div></div>
+    </div>
+    <div id="cDriveRows">
+      <div class="row"><span>Speed</span><input type="range" id="spd" min="10" max="100" value="40" aria-label="Drive speed"><span class="val" id="spdV">40%</span></div>
+      <div class="row"><span>Turn speed</span><input type="range" id="tsp" min="5" max="100" value="25" aria-label="Turn speed"><span class="val" id="tspV">25%</span></div>
+    </div>
+  </section>
+  <section class="card" id="cMoves">
+    <div class="top hd"><h2 style="margin:0">Moves</h2><div class="grow"></div>
+      <button class="fs" data-fs aria-label="Moves, full screen"><svg class="o" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="c" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="moves">
+      <button class="mv" data-m="stand"><canvas></canvas>Stand<small>Go to the saved pose</small><span class="dur"></span><i class="bar"></i></button>
+      <button class="mv" data-m="greeting"><canvas></canvas>Greet<small>Lifts its right paw, nods</small><span class="dur"></span><i class="bar"></i></button>
+      <button class="mv" data-m="nod"><canvas></canvas>Nod<small>Yes</small><span class="dur"></span><i class="bar"></i></button>
+      <button class="mv" data-m="shake"><canvas></canvas>Shake head<small>No</small><span class="dur"></span><i class="bar"></i></button>
+      <button class="mv" data-m="refuse"><canvas></canvas>Refuse<small>Shakes head, squats</small><span class="dur"></span><i class="bar"></i></button>
+      <button class="mv" data-m="dance"><canvas></canvas>Dance<small>Six quick steps</small><span class="dur"></span><i class="bar"></i></button>
+      <button class="mv" data-m="spin"><canvas></canvas>Spin<small>Turns once, shakes</small><span class="dur"></span><i class="bar"></i></button>
+      <button class="mv" data-m="twirl"><canvas></canvas>Twirl<small>Turns, head bobbing</small><span class="dur"></span><i class="bar"></i></button>
+    </div>
+    <div class="row"><span>Move speed</span><input type="range" id="msp" min="10" max="200" value="150" aria-label="Move speed"><span class="val" id="mspV">150%</span></div>
+    <div class="row stopbar" style="margin-top:14px"><button class="stop" id="stop">STOP</button></div>
+  </section>
+  </div>
+</div>
+<button class="fstop" id="fstop">STOP</button>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let B = null, armed = false, last = 0, voice = true, taps = true, unlocked = false;
+let prefs = {};
+try { prefs = JSON.parse(localStorage.getItem('junoCtl') || '{}'); } catch (e) {}
+voice = prefs.voice !== false; taps = prefs.taps !== false;
+function keep(){ prefs.voice = voice; prefs.taps = taps; try { localStorage.setItem('junoCtl', JSON.stringify(prefs)); } catch (e) {} }
+$('#mute').textContent = voice ? 'Voice on' : 'Voice off';
+$('#taps').textContent = 'Read taps: ' + (taps ? 'on' : 'off');
+async function post(p, b){ try { const r = await fetch(p, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(b || {})}); return await r.json(); } catch (e) { return null; } }
+async function getJ(p){ try { const r = await fetch(p, {cache:'no-store'}); return await r.json(); } catch (e) { return null; } }
+function buzz(p){ try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+/* ---------- read taps aloud (the Talk card is what a blind user touches): the phone's own voice, short ---------- */
+function tell(text){
+  if (!taps || !text) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = /[一-鿿]/.test(text) ? 'zh-CN' : 'en-US'; u.rate = 1.1; speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* ---------- full screen: every card ---------- */
+function fsSet(card, on){
+  $$('.card.full').forEach(c => { if (c !== card) c.classList.remove('full'); });
+  card.classList.toggle('full', on);
+  document.body.classList.toggle('hasfull', !!$('.card.full'));
+  card.scrollTop = 0;
+  if (card.id === 'cTalk') tell(on ? 'Talk, full screen' : 'Closed full screen');
+  if (on && card.id === 'cLidar') loadMaps();
+  if (on && card.id === 'cMoves') loadPreviews();
+  setTimeout(() => { draw(); window.dispatchEvent(new Event('resize')); }, 30);
+}
+$$('[data-fs]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); const c = b.closest('.card'); fsSet(c, !c.classList.contains('full')); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const c = $('.card.full'); if (c) fsSet(c, false); } });
+
+/* ---------- status ---------- */
+function paintBody(b){
+  B = b; armed = !!b.armed;
+  $('#arm').classList.toggle('on', armed); $('#armT').textContent = armed ? 'Armed' : 'Hold to arm';
+  const m = $('#mode'); m.className = 'pill ' + (b.sim ? '' : 'ok'); $('#modeT').textContent = b.sim ? 'Simulated body' : 'Real body';
+  $('#sServo').textContent = b.sim ? 'sim' : (b.servo ? (b.servos_online + ' / 10') : 'none');
+  $('#sVolt').textContent = b.servo_volt ? b.servo_volt.toFixed(1) + ' V' : '–';
+  $('#sMega').textContent = b.sim ? 'sim' : (b.mega ? 'ready' : 'none');
+  $('#sImu').textContent = b.imu ? (Math.round(b.imu.roll) + '° / ' + Math.round(b.imu.pitch) + '°') : '–';
+  const why = [];
+  if (b.calib_missing && b.calib_missing.length) why.push('Moves need calibration: ' + b.calib_missing.slice(0, 4).join(', ') + (b.calib_missing.length > 4 ? '…' : ''));
+  for (const [k, v] of Object.entries(b.why || {})) why.push(k + ': ' + v);
+  if (!armed) why.unshift('Disarmed: nothing will move.');
+  $('#why').textContent = why.join('  ·  ');
+  $$('.mv').forEach(x => {
+    const on = b.playing === x.dataset.m; x.classList.toggle('run', on);
+    x.querySelector('.bar').style.width = on && b.progress != null ? Math.round(b.progress * 100) + '%' : '0';
+    x.disabled = !armed || (!b.sim && (x.dataset.m === 'stand' ? !b.stand_saved : (b.calib_missing && b.calib_missing.length > 0)));
+  });
+  const n = b.servos_online || 0, h = b.servos_holding || 0, lp = $('#legsP');
+  lp.className = 'pill ' + (b.sim ? '' : (n && h === n ? 'ok' : ''));
+  $('#legsT').textContent = b.sim ? 'sim' : (!b.servo ? 'no servo board' : (b.playing === 'stand' ? 'standing up…' : (h === 0 ? 'limp' : h === n ? 'locked' : h + ' of ' + n + ' locked')));
+  $$('.lg').forEach(x => { x.disabled = (!b.sim && !b.servo) || (x.dataset.a === 'stand' && (!armed || (!b.sim && !b.stand_saved))); });
+}
+async function pollBody(){
+  const b = await getJ('/api/body'); if (b){ paintBody(b); link(true); } else link(false);
+  setTimeout(pollBody, B && B.playing ? 300 : 1000);
+}
+function link(ok){ const l = $('#link'); l.className = 'pill ' + (ok ? 'ok' : 'bad'); $('#linkT').textContent = ok ? 'connected' : 'no connection'; }
+
+/* ---------- arm: hold 0.8 s to arm, tap to disarm ---------- */
+(function(){
+  const b = $('#arm'), fill = b.querySelector('i'); let t0 = 0, raf = 0;
+  function tick(){ const k = Math.min(1, (Date.now() - t0) / 800); fill.style.width = (k * 100) + '%'; if (k >= 1){ end(true); } else raf = requestAnimationFrame(tick); }
+  async function end(done){ cancelAnimationFrame(raf); fill.style.width = '0'; if (!t0) return; t0 = 0; if (done){ buzz(30); const r = await post('/api/arm', {on:true}); if (r && r.body) paintBody(r.body); } }
+  b.addEventListener('pointerdown', async e => { e.preventDefault(); unlock(); if (armed){ const r = await post('/api/arm', {on:false}); if (r && r.body) paintBody(r.body); return; } t0 = Date.now(); raf = requestAnimationFrame(tick); });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => end(false)));
+})();
+
+/* ---------- drive: joystick + turn bar, sent 8x a second while held. Turning has its own speed ---------- */
+let mv = {x:0, y:0}, tw = 0, sendT = 0;
+const spd = $('#spd'), tsp = $('#tsp');
+if (prefs.spd) spd.value = prefs.spd; if (prefs.tsp) tsp.value = prefs.tsp;
+function sliders(){ $('#spdV').textContent = spd.value + '%'; $('#tspV').textContent = tsp.value + '%'; }
+spd.oninput = tsp.oninput = () => { sliders(); prefs.spd = +spd.value; prefs.tsp = +tsp.value; keep(); };
+sliders();
+function cmd(){ const k = +spd.value / 100, kt = +tsp.value / 100; return {vx: Math.round(mv.x * 100 * k), vy: Math.round(mv.y * 100 * k), w: Math.round(tw * 100 * kt)}; }
+function active(){ return mv.x || mv.y || tw; }
+function pump(){ clearTimeout(sendT); if (!active()) { post('/api/drive', {vx:0, vy:0, w:0}); return; } post('/api/drive', cmd()); sendT = setTimeout(pump, 125); }
+function shape(v){ const a = Math.abs(v); return a < 0.08 ? 0 : Math.sign(v) * Math.pow((a - 0.08) / 0.92, 1.4); }
+function stick(el, knob, onMove, axis){
+  let id = null;
+  function at(e){
+    const r = el.getBoundingClientRect(); let x = (e.clientX - (r.left + r.width/2)) / (r.width/2), y = (e.clientY - (r.top + r.height/2)) / (r.height/2);
+    if (axis === 'y'){ x = 0; y = Math.max(-1, Math.min(1, y)); }
+    else { const m = Math.hypot(x, y); if (m > 1){ x /= m; y /= m; } }
+    const R = axis === 'y' ? r.height/2 - 32 : r.width/2 * 0.62;
+    knob.style.transform = `translate(${x*R}px,${y*R}px)`; onMove(x, y);
+  }
+  el.addEventListener('pointerdown', e => { e.preventDefault(); unlock(); id = e.pointerId; el.setPointerCapture(id); el.classList.add('live'); at(e); buzz(10); pump(); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === id) at(e); });
+  const up = e => { if (e.pointerId !== id) return; id = null; el.classList.remove('live'); knob.style.transform = ''; onMove(0, 0); pump(); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}
+stick($('#pad'), $('#padK'), (x, y) => { mv = {x: shape(x), y: shape(-y)}; }, 'xy');
+stick($('#turn'), $('#turnK'), (x, y) => { tw = shape(y); }, 'y');
+document.addEventListener('visibilitychange', () => { if (document.hidden){ mv = {x:0,y:0}; tw = 0; pump(); } });
+window.addEventListener('blur', () => { mv = {x:0,y:0}; tw = 0; pump(); });
+
+/* ---------- moves + stop ---------- */
+const msp = $('#msp'); msp.oninput = () => { $('#mspV').textContent = msp.value + '%'; paintDur(); };
+$$('.mv').forEach(b => b.onclick = async () => { unlock(); buzz(15); const r = await post('/api/motion', {name: b.dataset.m, speed: +msp.value / 100}); if (r && r.body) paintBody(r.body); });
+async function estop(e){ e.preventDefault(); unlock(); mv = {x:0,y:0}; tw = 0; clearTimeout(sendT); buzz([40,30,40]); tell('Stop'); const r = await post('/api/estop'); if (r && r.body) paintBody(r.body); }
+$('#stop').addEventListener('pointerdown', estop);
+$('#fstop').addEventListener('pointerdown', estop);
+
+/* ---------- each move, played by the real model: pictures rendered from the CAD parts and the motion files
+   (render/shoot_all.py on the computer), 10 frames a second, loaded only when Moves is opened full screen ---------- */
+let SPR = null, SHEETS = {}, prevT0 = performance.now(), prevRaf = 0;
+async function loadPreviews(){
+  if (!SPR){ SPR = await getJ('/moves/moves.json'); if (!SPR) return;
+    for (const n of Object.keys(SPR)){ const im = new Image(); im.decoding = 'async'; im.src = '/moves/' + n + '.webp'; SHEETS[n] = im; } }
+  paintDur();
+  if (!prevRaf) prevRaf = requestAnimationFrame(animPrev);
+}
+function paintDur(){
+  $$('.mv').forEach(b => { const p = SPR && SPR[b.dataset.m]; b.querySelector('.dur').textContent = p && p.n > 1 ? (p.n * p.dt / (+msp.value / 100)).toFixed(1) + ' s at ' + msp.value + '%' : (b.dataset.m === 'stand' ? 'about 2 s' : ''); });
+}
+function animPrev(now){
+  prevRaf = 0;
+  if (!$('#cMoves').classList.contains('full')) return;
+  const sp = +msp.value / 100;
+  $$('#cMoves .mv').forEach(b => {
+    const n = b.dataset.m, p = SPR && SPR[n], im = SHEETS[n], cv = b.querySelector('canvas');
+    if (!p || !im || !im.complete || !im.naturalWidth) return;
+    const loop = p.n * p.dt + 0.8, t = ((now - prevT0) / 1000 * sp) % loop, i = Math.min(p.n - 1, Math.floor(t / p.dt));
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; if (!r.width) return;
+    if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)){ cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+    const k = Math.min(cv.width / p.w, cv.height / p.h), w = p.w * k, h = p.h * k;
+    g.drawImage(im, (i % p.cols) * p.w, Math.floor(i / p.cols) * p.h, p.w, p.h, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+  });
+  prevRaf = requestAnimationFrame(animPrev);
+}
+
+/* ---------- legs: relax / lock / stand / save. Relax and Save need a 1 s hold ---------- */
+const LEGS_OK = {relax:'Legs relaxed.', hold:'Legs locked where they are.', stand:'Going to the stand pose…', save:'Saved: this pose is the new Stand.'};
+async function legs(a, b){
+  buzz(20); const r = await post('/api/legs', {action:a});
+  if (r && r.body) paintBody(r.body);
+  $('#legsN').textContent = !r ? 'No connection.' : r.ok ? LEGS_OK[a] : ('Not done: ' + (r.why || r.error || 'unknown'));
+  if (r && r.ok){ b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 900); }
+}
+$$('.lg').forEach(b => {
+  const fill = b.querySelector('i'); let t0 = 0, raf = 0;
+  if (!b.dataset.hold){ b.onclick = () => { unlock(); legs(b.dataset.a, b); }; return; }
+  function tick(){ const k = Math.min(1, (Date.now() - t0) / 1000); fill.style.width = (k * 100) + '%'; if (k >= 1){ t0 = 0; fill.style.width = '0'; legs(b.dataset.a, b); } else raf = requestAnimationFrame(tick); }
+  b.addEventListener('pointerdown', e => { e.preventDefault(); unlock(); if (b.disabled) return; t0 = Date.now(); raf = requestAnimationFrame(tick); });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => { cancelAnimationFrame(raf); t0 = 0; fill.style.width = '0'; }));
+});
+
+/* ---------- Juno's conversation ---------- */
+const log = $('#log');
+function line(e){
+  if (e.who === 'system' && !['motion','estop','arm','blocked'].includes(e.kind)) return;
+  const d = document.createElement('div'); d.className = 'msg ' + (e.who === 'user' ? 'u' : e.who === 'juno' ? 'j' : 's');
+  d.textContent = e.text || (e.who === 'juno' ? '(quiet)' : '');
+  if (e.who === 'juno' && e.action && e.action !== 'none'){ const a = document.createElement('span'); a.className = 'act'; a.textContent = (e.executed ? '→ ' : '✕ ') + e.action; d.append(a); }
+  log.append(d); while (log.children.length > 80) log.firstChild.remove(); log.scrollTop = log.scrollHeight;
+  if (e.who === 'juno' && e.text && voice && unlocked && e.id > startId) play(e.id, e.text, e.lang);
+}
+let startId = 0, first = true, cur = null;
+async function pollState(){
+  const d = await getJ('/api/state?since=' + last);
+  if (d){
+    if (first){ startId = d.last; first = false; }
+    for (const e of d.events) line(e); last = d.last;
+    const s = d.state; cur = s; $('#sJuno').textContent = s.mode === 'stopped' ? (s.hard ? 'stopped (blocked)' : 'stopped') : s.mode;
+  }
+  setTimeout(pollState, 700);
+}
+/* Juno's voice: the Pi's own voice if it has one, otherwise the phone's */
+const aud = new Audio(); let q = [], busy = false;
+function play(id, text, lang){ q.push({id, text, lang}); if (!busy) next(); }
+function next(){
+  const it = q.shift(); if (!it){ busy = false; return; } busy = true;
+  aud.src = '/api/voice?id=' + it.id; aud.onended = next;
+  aud.onerror = () => { try { const u = new SpeechSynthesisUtterance(it.text); u.lang = it.lang === 'zh' ? 'zh-CN' : 'en-US'; u.onend = next; u.onerror = next; speechSynthesis.speak(u); } catch (e) { next(); } };
+  aud.play().catch(aud.onerror);
+}
+function unlock(){ if (unlocked) return; unlocked = true; try { aud.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; aud.play().catch(() => {}); } catch (e) {} }
+function say(text){ text = (text || '').trim(); if (!text) return; unlock(); post('/api/say', {text, via: 'control'}); }
+$$('.chip').forEach(c => c.onclick = () => { tell(c.textContent); buzz(10); say(c.dataset.say); });
+$('#form').onsubmit = e => { e.preventDefault(); const t = $('#txt').value.trim(); if (t) tell('Sent: ' + t); say(t); $('#txt').value = ''; };
+$('#txt').addEventListener('focus', () => tell('Type to Juno'));
+$('#mute').onclick = () => { voice = !voice; keep(); $('#mute').textContent = voice ? 'Voice on' : 'Voice off'; tell(voice ? 'Juno voice on' : 'Juno voice off'); if (!voice){ q = []; aud.pause(); busy = false; } };
+$('#taps').onclick = () => { if (taps) tell('Read taps off'); taps = !taps; keep(); $('#taps').textContent = 'Read taps: ' + (taps ? 'on' : 'off'); tell('Read taps on'); };
+</script>
+<script>
+/* ---------- lidar and maps ----------
+   Live: the latest scan around the dog, ahead is up. Map: floor (white), walls (dark), unknown (grey), like a robot
+   vacuum's map; the path Juno is driving, named spots, the dog. Full screen adds the explore settings, the map list
+   (tap to look, "Use this map" to put the dog on it) and the named spots (tap the map to add one). */
+let L = null, lmapV = -1, lmap = [], ltrail = [], lgrid = null;
+let viewName = null, viewData = null, addMode = false, movingLabel = null, MAPS = [], mapsKey = '';
+let xsecs = prefs.xsecs || 600;
+const imgCache = new WeakMap();
+function rgb(c){ const x = document.createElement('canvas').getContext('2d'); x.fillStyle = c; const h = x.fillStyle; if (h[0] === '#'){ const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; } const m = h.match(/\d+/g) || [0,0,0]; return m.slice(0, 3).map(Number); }
+function gridImage(G){
+  if (!G) return null; if (imgCache.has(G)) return imgCache.get(G);
+  const bin = atob(G.data), W = G.h, H = G.w, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), im = x.createImageData(W, H), fl = rgb(css('--floor')), wl = rgb(css('--wall'));
+  for (let iy = 0; iy < G.h; iy++) for (let ix = 0; ix < G.w; ix++){
+    const v = bin.charCodeAt(iy * G.w + ix); if (!v) continue;
+    const col = W - 1 - iy, row = H - 1 - ix, k = (row * W + col) * 4, cc = v === 2 ? wl : fl;
+    im.data[k] = cc[0]; im.data[k + 1] = cc[1]; im.data[k + 2] = cc[2]; im.data[k + 3] = 255;
+  }
+  x.putImageData(im, 0, 0); imgCache.set(G, c); return c;
+}
+function fit(cv){ const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; if (!r.width || !r.height) return null;
+  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)){ cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  return {g: cv.getContext('2d'), W: cv.width, H: cv.height, dpr}; }
+function drawLive(cv, R){
+  const f = fit(cv); if (!f) return; const {g, W, H, dpr} = f; g.clearRect(0, 0, W, H);
+  if (!L || !L.ok) return;
+  const k = Math.min(W, H) / 2 / R, toPx = (x, y) => [W / 2 - y * k, H / 2 - x * k], dot = Math.max(1.5, 1.4 * dpr);
+  g.strokeStyle = css('--line'); g.lineWidth = dpr;
+  for (let m = 1; m <= R; m++){ g.beginPath(); g.arc(W / 2, H / 2, m * k, 0, 7); g.stroke(); }
+  g.fillStyle = css('--cy');
+  for (let i = 0; i < L.scan.length; i += 2){ const [px, py] = toPx(L.scan[i] / 100, L.scan[i + 1] / 100); g.fillRect(px - dot, py - dot, dot * 2, dot * 2); }
+  dogMark(g, W / 2, H / 2, 0, dpr, css('--ink'));
+}
+function drawMap(cv, D, big){
+  const f = fit(cv); if (!f) return; const {g, W, H, dpr} = f; g.clearRect(0, 0, W, H);
+  g.fillStyle = css('--unk'); g.fillRect(0, 0, W, H);
+  const G = D.grid, pose = D.pose;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  if (G){ x0 = G.x0; x1 = G.x0 + G.w * G.res; y0 = G.y0; y1 = G.y0 + G.h * G.res; }
+  if (pose){ x0 = Math.min(x0, pose[0] - 1.2); x1 = Math.max(x1, pose[0] + 1.2); y0 = Math.min(y0, pose[1] - 1.2); y1 = Math.max(y1, pose[1] + 1.2); }
+  for (const l of D.labels || []){ x0 = Math.min(x0, l.x - .3); x1 = Math.max(x1, l.x + .3); y0 = Math.min(y0, l.y - .3); y1 = Math.max(y1, l.y + .3); }
+  if (x0 > x1){ x0 = -2; x1 = 2; y0 = -2; y1 = 2; }
+  const k = Math.min(W / ((y1 - y0) * 1.08), H / ((x1 - x0) * 1.08)), cx = (x0 + x1) / 2, cyy = (y0 + y1) / 2;
+  const toPx = (x, y) => [W / 2 - (y - cyy) * k, H / 2 - (x - cx) * k];
+  cv._tf = {k: k / dpr, cx, cyy, W: W / dpr, H: H / dpr};
+  const im = gridImage(G);
+  if (im){ const [px, py] = toPx(G.x0 + G.w * G.res, G.y0 + G.h * G.res); g.imageSmoothingEnabled = false; g.drawImage(im, px, py, G.h * G.res * k, G.w * G.res * k); }
+  else if (D.map){ g.fillStyle = css('--wall'); const c = Math.max(1.5 * dpr, 0.025 * k); for (let i = 0; i < D.map.length; i += 2){ const [px, py] = toPx(D.map[i] / 100, D.map[i + 1] / 100); g.fillRect(px - c, py - c, c * 2, c * 2); } }
+  const s1 = Math.max(1, k / 1); // 1 m scale bar
+  g.fillStyle = css('--sub'); g.fillRect(W - 14 * dpr - k, H - 12 * dpr, k, 2 * dpr); g.font = (10 * dpr) + 'px -apple-system,sans-serif'; g.textAlign = 'right'; g.fillText('1 m', W - 14 * dpr, H - 16 * dpr);
+  const cy = css('--cy');
+  if (D.trail && D.trail.length > 3){ g.strokeStyle = cy; g.globalAlpha = .45; g.lineWidth = 2 * dpr; g.beginPath(); for (let i = 0; i < D.trail.length; i += 2){ const [px, py] = toPx(D.trail[i] / 100, D.trail[i + 1] / 100); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.globalAlpha = 1; }
+  if (D.path && D.path.length > 2){ g.strokeStyle = cy; g.setLineDash([5 * dpr, 4 * dpr]); g.lineWidth = 2.5 * dpr; g.beginPath(); for (let i = 0; i < D.path.length; i += 2){ const [px, py] = toPx(D.path[i] / 100, D.path[i + 1] / 100); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.setLineDash([]); }
+  if (D.target){ const [px, py] = toPx(D.target[0] / 100, D.target[1] / 100); g.strokeStyle = cy; g.lineWidth = 2.5 * dpr; g.beginPath(); g.arc(px, py, 7 * dpr, 0, 7); g.stroke(); }
+  if (D.scan && pose){ const c = Math.cos(pose[2] * Math.PI / 180), s = Math.sin(pose[2] * Math.PI / 180); g.fillStyle = cy; const d = 1.3 * dpr;
+    for (let i = 0; i < D.scan.length; i += 4){ const x = D.scan[i] / 100, y = D.scan[i + 1] / 100; const [px, py] = toPx(pose[0] + c * x - s * y, pose[1] + s * x + c * y); g.fillRect(px - d, py - d, d * 2, d * 2); } }
+  for (const l of D.labels || []){
+    const [px, py] = toPx(l.x, l.y), sel = movingLabel && movingLabel.id === l.id;
+    g.fillStyle = sel ? css('--warn') : cy; g.beginPath(); g.arc(px, py, (big ? 7 : 4) * dpr, 0, 7); g.fill();
+    g.strokeStyle = css('--card'); g.lineWidth = 2 * dpr; g.stroke();
+    if (big || W > 300 * dpr){ g.font = '600 ' + ((big ? 13 : 10) * dpr) + 'px -apple-system,sans-serif'; g.textAlign = 'left'; g.lineWidth = 4 * dpr; g.strokeStyle = css('--card'); g.strokeText(l.name, px + 10 * dpr, py + 4 * dpr); g.fillStyle = css('--ink'); g.fillText(l.name, px + 10 * dpr, py + 4 * dpr); }
+  }
+  if (pose){ const [dx, dy] = toPx(pose[0], pose[1]); dogMark(g, dx, dy, pose[2], dpr * (big ? 1.2 : 0.9), css('--ink')); }
+}
+function dogMark(g, x, y, deg, dpr, col){
+  g.save(); g.translate(x, y); g.rotate(-deg * Math.PI / 180); g.fillStyle = col;
+  g.beginPath(); g.moveTo(0, -11 * dpr); g.lineTo(7 * dpr, 8 * dpr); g.lineTo(0, 4 * dpr); g.lineTo(-7 * dpr, 8 * dpr); g.closePath(); g.fill(); g.restore();
+}
+function liveData(){ const X = L && L.explore; return {grid: lgrid, map: lmap, trail: ltrail, labels: (L && L.labels) || [], pose: L && L.ok ? L.pose : null, scan: L && L.ok ? L.scan : null,
+  path: X && X.on ? X.path : null, target: X && X.on ? X.target : null}; }
+function shownData(){ return viewName && viewData ? {grid: viewData.grid, map: viewData.map, labels: viewData.labels, pose: null} : liveData(); }
+function draw(){
+  const full = $('#cLidar').classList.contains('full');
+  if (!full){ drawLive($('#lcvLive'), 4); drawMap($('#lcvMap'), liveData(), false); }
+  else { drawLive($('#fcvLive'), 4); drawMap($('#fcvMap'), shownData(), true); }
+  $('#ltagLive').textContent = L && L.ok ? (L.front_m == null ? 'clear ahead' : 'nearest ahead ' + fmtM(L.front_m)) : (L ? (L.why || 'no lidar') : 'waiting for the lidar');
+}
+function fmtM(m){ return m < 1 ? Math.round(m * 100) + ' cm' : m.toFixed(2) + ' m'; }
+function ago(t){ if (!t) return ''; const s = Date.now() / 1000 - t; return s < 90 ? 'saved just now' : s < 3600 ? 'saved ' + Math.round(s / 60) + ' min ago' : s < 86400 ? 'saved ' + Math.round(s / 3600) + ' h ago' : 'saved ' + new Date(t * 1000).toLocaleDateString(); }
+async function pollLidar(){
+  const d = await getJ('/api/lidar?v=' + lmapV);
+  if (d){
+    L = d;
+    if (L.map){ lmap = L.map; ltrail = L.trail || []; lmapV = L.map_version; if (L.grid !== undefined) lgrid = L.grid; }
+    paintLidar();
+  }
+  setTimeout(pollLidar, $('#cLidar').classList.contains('full') ? 250 : 400);
+}
+function paintLidar(){
+  const p = $('#lidP'); p.className = 'pill ' + (L.ok ? 'ok' : 'bad');
+  $('#lidT').textContent = L.ok ? (L.learning_self ? 'learning its legs…' : L.hz.toFixed(0) + ' scans/s') : 'off';
+  $('#lfront').textContent = !L.ok ? '–' : L.front_m == null ? 'clear' : fmtM(L.front_m);
+  $('#lfront').style.color = L.ok && L.front_m != null && L.front_m < 0.5 ? 'var(--bad)' : '';
+  $('#lq').textContent = L.ok ? Math.round(L.quality * 100) + '%' : '–';
+  const name = L.place || 'New map (not saved yet)';
+  $('#lmapName').textContent = L.place ? L.place : 'New map';
+  $('#ltagMap').textContent = (L.labels && L.labels.length ? L.labels.length + ' spots · ' : '') + (L.place ? ago(L.saved_t) : (L.recog || ''));
+  $('#lsum').textContent = L.place ? 'Map: ' + L.place : (L.recog || '');
+  $('#curMap').textContent = name;
+  const m = /(\d+)% match/.exec(L.recog || '');
+  $('#curMapN').textContent = [m ? 'Dog found on it, ' + m[1] + '% match' : (L.place ? '' : L.recog), ago(L.saved_t)].filter(Boolean).join(' · ');
+  $('#mRename').textContent = L.place ? 'Rename' : 'Save as…';
+  const X = L.explore;
+  for (const xb of [$('#lexp'), $('#lexp2')]){
+    if (!X) continue; xb.classList.toggle('on', !!X.on); xb.firstChild.textContent = X.on ? 'Stop exploring' : 'Explore (' + secsName(xsecs) + ')';
+    xb.lastChild.textContent = X.on ? X.why : (X.why && X.why !== 'exploring' ? 'Last run: ' + X.why : 'Maps the room by itself, then comes back');
+  }
+  if (X){
+    $('#xPhase').textContent = X.on ? (X.phase === 'home' ? 'going back' : 'mapping') : 'off';
+    $('#xLeft').textContent = X.on ? X.frontier : '–'; $('#xSkip').textContent = X.on ? X.skipped : '–';
+    $('#xTime').textContent = X.t ? Math.floor(X.t / 60) + ':' + String(X.t % 60).padStart(2, '0') : '–'; $('#xMoved').textContent = X.moved_m + ' m';
+    $('#xWhy').textContent = X.why || '';
+  }
+  paintLabels();
+  const key = JSON.stringify([(L.places || []).map(p => [p.name, p.saved, p.labels]), L.place]);
+  if (key !== mapsKey){ mapsKey = key; if ($('#cLidar').classList.contains('full')) loadMaps(); }
+  paintViewbar();
+  draw();
+}
+function secsName(s){ return s >= 1800 ? 'until done' : Math.round(s / 60) + ' min'; }
+async function lact(a, msg, extra){
+  buzz(15); const r = await post('/api/lidar', Object.assign({action: a}, extra || {}));
+  const t = !r ? 'No connection.' : r.ok ? msg : ('Not done: ' + (r.why || r.error || 'unknown'));
+  $('#lnote').textContent = t; $('#xWhy').textContent = t; lmapV = -1; mapsKey = '';
+  return r && r.ok;
+}
+function exploreTap(){ return (L && L.explore && L.explore.on) ? lact('explore_stop', 'Stopped exploring.') : lact('explore', 'Exploring (' + secsName(xsecs) + '). Stay close; STOP ends it at once.', {secs: xsecs}); }
+$('#lexp').onclick = exploreTap; $('#lexp2').onclick = exploreTap;
+function xseg(){ $$('#xtime button').forEach(b => b.classList.toggle('on', +b.dataset.s === xsecs)); }
+$$('#xtime button').forEach(b => b.onclick = () => { xsecs = +b.dataset.s; prefs.xsecs = xsecs; keep(); xseg(); paintLidar(); });
+xseg();
+$('#lfr').onclick = () => lact('front', 'Front set. Now put the box on its left and tap Set left.');
+$('#llf').onclick = () => lact('left', 'Left set. Check: your hand ahead shows above the dog in Live.');
+$('#mFind').onclick = () => lact('recognize', 'Looking for a saved map that matches…');
+$('#mNew').onclick = () => sheet('Start a new map? The current one stays in the list if it was saved.', null, [['New map', 'pri', () => lact('new', 'New map. It grows as Juno moves.')], ['Cancel', '', null]]);
+$('#mRename').onclick = () => {
+  if (L && L.place) sheet('Rename "' + L.place + '"', L.place, [['Rename', 'pri', v => lact('rename', 'Renamed.', {name: L.place, new: v})], ['Cancel', '', null]]);
+  else sheet('Save this map as', '', [['Save', 'pri', v => lact('save', 'Saved as ' + v + '.', {name: v})], ['Cancel', '', null]]);
+};
+$('#mAddLabel').onclick = () => { addMode = !addMode; movingLabel = null; $('#mAddLabel').classList.toggle('on', addMode); $('#mAddLabel').textContent = addMode ? 'Tap the map where it is…' : 'Add a named spot';
+  if (addMode && !$('#cLidar').classList.contains('full')) fsSet($('#cLidar'), true); };
+
+/* the little sheet at the bottom of the map: a question, maybe a text box, buttons */
+function sheet(title, value, buttons){
+  const sh = $('#sheet'), inp = $('#sheetI'); $('#sheetT').textContent = title;
+  inp.style.display = value == null ? 'none' : 'block'; inp.value = value || '';
+  const bb = $('#sheetB'); bb.textContent = '';
+  for (const [label, cls, fn] of buttons){ const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = label;
+    b.onclick = async () => { const v = inp.value.trim(); if (fn && value != null && !v){ inp.focus(); return; } sh.classList.remove('on'); if (fn) await fn(v); }; bb.append(b); }
+  sh.classList.add('on'); if (value != null) setTimeout(() => inp.focus(), 50);
+}
+$('#sheetI').addEventListener('keydown', e => { if (e.key === 'Enter'){ const b = $('#sheetB .pri'); if (b) b.click(); } });
+function curLabels(){ return viewName && viewData ? viewData.labels || [] : (L && L.labels) || []; }
+async function labelAct(op, extra, msg){
+  const r = await post('/api/lidar', Object.assign({action: 'label', op, map: viewName || null}, extra));
+  $('#xWhy').textContent = !r ? 'No connection.' : r.ok ? msg : 'Not done: ' + (r.why || r.error);
+  if (viewName) await view(viewName); mapsKey = '';
+}
+function labelSheet(l){
+  movingLabel = null;
+  sheet('Spot: ' + l.name, l.name, [
+    ['Save name', 'pri', v => labelAct('rename', {id: l.id, name: v}, 'Renamed.')],
+    ['Move', '', () => { movingLabel = l; $('#xWhy').textContent = 'Tap the map where "' + l.name + '" really is.'; draw(); }],
+    ['Delete', 'bad', () => labelAct('del', {id: l.id}, 'Deleted ' + l.name + '.')],
+    ['Close', '', null]]);
+}
+function paintLabels(){
+  const ls = curLabels(), box = $('#lblList'), key = JSON.stringify(ls) + viewName; if (box._k === key) return; box._k = key; box.textContent = '';
+  $('#lblH').textContent = 'Named spots' + (viewName ? ' on ' + viewName : '');
+  if (!ls.length){ const n = document.createElement('div'); n.className = 'note'; n.style.marginTop = 0; n.textContent = 'None yet. "Add a named spot", then tap the map: Kitchen, Door, Desk…'; box.append(n); return; }
+  for (const l of ls){ const b = document.createElement('button'); b.innerHTML = '<b>●</b>'; b.append(l.name); b.onclick = () => labelSheet(l); box.append(b); }
+}
+$('#mapPane').addEventListener('click', e => {
+  if (e.target.closest('.sheet,.viewbar')) return;
+  const cv = $('#fcvMap'), tf = cv._tf; if (!tf) return; const r = cv.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top, y = tf.cyy - (px - tf.W / 2) / tf.k, x = tf.cx - (py - tf.H / 2) / tf.k;
+  if (movingLabel){ const l = movingLabel; movingLabel = null; labelAct('move', {id: l.id, x, y}, 'Moved ' + l.name + '.'); return; }
+  if (addMode){ addMode = false; $('#mAddLabel').classList.remove('on'); $('#mAddLabel').textContent = 'Add a named spot';
+    sheet('Name this spot', '', [['Save', 'pri', v => labelAct('add', {name: v, x, y}, 'Added ' + v + '.')], ['Cancel', '', null]]); return; }
+  let best = null, bd = 28;
+  for (const l of curLabels()){ const lx = tf.W / 2 - (l.y - tf.cyy) * tf.k, ly = tf.H / 2 - (l.x - tf.cx) * tf.k, d = Math.hypot(lx - px, ly - py); if (d < bd){ bd = d; best = l; } }
+  if (best) labelSheet(best);
+});
+
+/* the map list */
+async function loadMaps(){
+  const d = await getJ('/api/maps'); if (!d) return; MAPS = d.maps || [];
+  const box = $('#maps'); box.textContent = '';
+  if (!MAPS.length){ const n = document.createElement('div'); n.className = 'note'; n.textContent = 'No saved maps yet. Drive around or Explore: the map saves itself.'; box.append(n); return; }
+  for (const m of MAPS){
+    const b = document.createElement('button'); b.className = 'mapc' + (m.name === (L && L.place) ? ' on' : '') + (m.name === viewName ? ' view' : '');
+    const c = document.createElement('canvas'); b.append(c);
+    const t = document.createElement('div'); t.textContent = m.name; b.append(t);
+    const s = document.createElement('small'); s.textContent = [(m.labels || []).length ? m.labels.length + ' spots' : '', ago(m.saved)].filter(Boolean).join(' · '); b.append(s);
+    if (m.name === (L && L.place)){ const u = document.createElement('span'); u.className = 'use'; u.textContent = 'IN USE'; b.append(u); }
+    b.onclick = () => { buzz(10); if (m.name === (L && L.place)){ viewName = null; viewData = null; paintViewbar(); paintLabels(); draw(); loadMaps(); } else view(m.name); };
+    box.append(b); thumb(c, m.thumb || []);
+  }
+}
+function thumb(cv, T){
+  requestAnimationFrame(() => {
+    const f = fit(cv); if (!f) return; const {g, W, H, dpr} = f; g.fillStyle = css('--unk'); g.fillRect(0, 0, W, H); if (!T.length) return;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < T.length; i += 2){ x0 = Math.min(x0, T[i]); x1 = Math.max(x1, T[i]); y0 = Math.min(y0, T[i + 1]); y1 = Math.max(y1, T[i + 1]); }
+    const k = Math.min(W / ((y1 - y0 + 4) * 1.1), H / ((x1 - x0 + 4) * 1.1)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, d = Math.max(1, k * 1.1);
+    g.fillStyle = css('--wall'); for (let i = 0; i < T.length; i += 2) g.fillRect(W / 2 - (T[i + 1] - cy) * k - d / 2, H / 2 - (T[i] - cx) * k - d / 2, d, d);
+  });
+}
+async function view(name){
+  const d = await getJ('/api/maps?name=' + encodeURIComponent(name)); if (!d || d.error){ $('#xWhy').textContent = 'Could not open ' + name + '.'; return; }
+  viewName = name; viewData = d; paintViewbar(); paintLabels(); draw(); loadMaps();
+}
+function paintViewbar(){
+  const vb = $('#viewbar'), key = viewName + '|' + (L && L.place); if (vb._k === key) return; vb._k = key; vb.textContent = '';
+  $('#fMapTag').textContent = viewName ? 'Looking at: ' + viewName : 'Map in use: ' + ((L && L.place) || 'new map');
+  $('#fMapTag2').textContent = viewName ? 'The dog is not on this map. "Use this map" finds it there.' : 'Floor white · walls dark · grey not seen yet · dashed: where Juno is heading';
+  if (!viewName) return;
+  const mk = (t, cls, fn) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.textContent = t; b.onclick = e => { e.stopPropagation(); fn(); }; vb.append(b); };
+  const n = viewName;
+  mk('Use this map', 'pri', async () => { if (await lact('use', 'Found the dog on ' + n + '.', {name: n})){ viewName = null; viewData = null; paintViewbar(); paintLabels(); } });
+  mk('Rename', '', () => sheet('Rename "' + n + '"', n, [['Rename', 'pri', async v => { if (await lact('rename', 'Renamed.', {name: n, new: v})) view(v); }], ['Cancel', '', null]]));
+  mk('Delete', 'bad', () => sheet('Delete "' + n + '"? It goes to the bin folder on the Pi (maps/.trash).', null, [['Delete', 'pri', async () => { if (await lact('delete', 'Deleted ' + n + '.', {name: n})){ viewName = null; viewData = null; paintViewbar(); paintLabels(); loadMaps(); } }], ['Cancel', '', null]]));
+  mk('Back to the map in use', '', () => { viewName = null; viewData = null; paintViewbar(); paintLabels(); draw(); loadMaps(); });
+}
+window.addEventListener('resize', draw);
+pollLidar();
+</script>
+<script>
+/* ---------- hold to talk: the phone's microphone goes to the Pi's ears while the button is held ---------- */
+let pt = null, pac = null, pmod = null, pstate = null;
+const pttN = t => { $('#pttN').textContent = t; };
+async function pttOpen(){
+  if (pt) return pt;
+  if (!window.isSecureContext || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) throw new Error('insecure');
+  const me = {sid: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4), seq: 0, q: [], busy: false, on: false, tail: 0};
+  try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (x) {}
+  me.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}});
+  pac = pac || new (window.AudioContext || window.webkitAudioContext)(); if (pac.state === 'suspended') await pac.resume();
+  const src = pac.createMediaStreamSource(me.stream), mute = pac.createGain(); mute.gain.value = 0;
+  if (!pmod) pmod = pac.audioWorklet.addModule('/mic.js'); await pmod;
+  const node = new AudioWorkletNode(pac, 'juno-mic', {numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit'});
+  node.port.onmessage = e => { if (me.on || Date.now() < me.tail){ me.q.push(new Int16Array(e.data)); pttSend(me); } };
+  src.connect(node); node.connect(mute); mute.connect(pac.destination);
+  pt = me; return me;
+}
+async function pttSend(me){
+  if (me.busy || !me.q.length) return; me.busy = true;
+  const parts = me.q.splice(0); let n = 0; for (const p of parts) n += p.length; const all = new Int16Array(n); n = 0; for (const p of parts){ all.set(p, n); n += p.length; }
+  try { const r = await fetch('/api/audio?sid=' + me.sid + '&seq=' + (++me.seq) + '&p=0', {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: all.buffer, cache: 'no-store'}); const d = await r.json(); if (d && d.ear){ pstate = d.ear; if (d.ear.partial) pttN(d.ear.partial); } } catch (x) {}
+  me.busy = false; if (me.q.length) pttSend(me);
+}
+async function pttEar(me, body){ try { await fetch('/api/ear', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({sid: me.sid}, body))}); } catch (x) {} }
+let srec = null;
+function hushJuno(){ q = []; try { aud.pause(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} busy = false; }
+async function pttDown(){
+  unlock(); hushJuno(); buzz(15); $('#ptt').classList.add('live');
+  if (cur && cur.ears && cur.ears.ok === false){                      // the Pi has no ears: the phone's own speech recognition, if it has one
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR){ pttN('No listening here: type below instead.'); return; }
+    srec = new SR(); srec.lang = /[一-鿿]/.test($('#log').textContent.slice(-60)) ? 'zh-CN' : 'en-US'; srec.interimResults = true; let txt = '';
+    srec.onresult = e => { txt = [...e.results].map(r => r[0].transcript).join(''); pttN(txt); };
+    srec.onend = () => { if (txt){ tell('Sent'); say(txt); } srec = null; };
+    try { srec.start(); pttN('Listening…'); } catch (e) {} return;
+  }
+  try { const me = await pttOpen(); me.on = true; pttN('Listening…'); pttEar(me, {awake: true}); }
+  catch (e){ $('#ptt').classList.remove('live'); pttN(e.message === 'insecure' ? 'The microphone needs the secure page: https://' + location.hostname + ':' + (location.protocol === 'http:' ? (+location.port || 80) + 443 : location.port) + '/control' : 'Microphone not allowed'); }
+}
+function pttUp(){
+  $('#ptt').classList.remove('live');
+  if (srec){ try { srec.stop(); } catch (e) {} return; }
+  const me = pt; if (!me || !me.on) return; me.on = false; me.tail = Date.now() + 400;
+  setTimeout(() => { pttEar(me, {flush: true}); pttN('Sent. Hold to talk again'); tell('Sent'); }, 420);
+}
+const pb = $('#ptt');
+pb.addEventListener('pointerdown', e => { e.preventDefault(); pb.setPointerCapture(e.pointerId); pttDown(); });
+['pointerup','pointercancel'].forEach(ev => pb.addEventListener(ev, pttUp));
+pb.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- camera: the latest picture; Take photo, or Auto (a new one as soon as the last arrives, about every 7 s) ---------- */
+let camT = 0, camAuto = false, camWant = false;
+async function pollCam(){
+  const c = await getJ('/api/cam');
+  if (c){
+    if (c.has && c.t !== camT){ camT = c.t; const im = $('#camImg'); im.onload = () => { im.classList.add('on'); $('#camE').style.display = 'none'; }; im.src = '/api/cam.jpg?t=' + c.t; }
+    const p = $('#camP'); p.className = 'pill ' + (c.busy ? 'ok' : c.why ? 'bad' : c.has ? 'ok' : '');
+    $('#camT').textContent = c.busy ? 'taking a photo…' : c.why ? (c.why === 'no_camera' ? 'no camera' : 'photo failed') : c.has ? (c.age < 60 ? Math.round(c.age) + ' s ago' : Math.round(c.age / 60) + ' min ago') : 'ready';
+    $('#camSnap').disabled = !!c.busy;
+    if (camAuto && !c.busy && !camWant){ camWant = true; await post('/api/cam'); camWant = false; }
+  }
+  setTimeout(pollCam, 1200);
+}
+$('#camSnap').onclick = async () => { buzz(15); const r = await post('/api/cam'); if (r && !r.ok && r.why !== 'busy') $('#camT').textContent = r.why; };
+$('#camAuto').onclick = () => { camAuto = !camAuto; $('#camAuto').textContent = 'Auto: ' + (camAuto ? 'on' : 'off'); $('#camAuto').classList.toggle('on', camAuto); };
+$('#camLook').onclick = () => say("What's in front of us?");
+pollCam();
+pollBody(); pollState();
+</script>
+</body>
+</html>

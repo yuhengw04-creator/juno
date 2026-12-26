@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0e0f12">
+<title>Juno motor test</title>
+<style>
+:root{--bg:#0e0f12;--card:#191b20;--line:#2b2e36;--tx:#eef0f3;--mut:#9097a3;--acc:#37c2ff;--go:#2fbf71;--back:#f0a63a;--stop:#e5484d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+body{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+header b{font-size:22px;letter-spacing:5px}
+header span{color:var(--mut)}
+#st{margin-left:auto;font-style:normal;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+#st.ok{color:var(--go);border-color:var(--go)}
+#st.bad{color:var(--stop);border-color:var(--stop)}
+.warn{margin:0 0 12px;padding:9px 12px;border-radius:12px;background:#2a2110;color:#ffd58a;font-size:15px}
+#usb{margin:0 0 12px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+#usb p{margin:8px 0 0;color:var(--mut);font-size:14px}
+button{font:inherit;color:var(--tx);background:#23262d;border:1px solid var(--line);border-radius:12px;padding:0;cursor:pointer;touch-action:none}
+button:disabled{opacity:.4}
+#bu{width:100%;height:52px;font-size:17px;border-color:var(--acc);color:var(--acc)}
+.dog{display:grid;grid-template-columns:1fr 92px 1fr;grid-template-rows:auto auto;gap:10px;margin-bottom:12px}
+.w{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.w h3{margin:0;font-size:16px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+.w h3 i{font-style:normal;font-size:12px;color:var(--mut);font-weight:400}
+.w button,.mid button{height:58px;font-size:17px}
+.w.on{border-color:var(--acc)}
+button.f.on{background:var(--go);border-color:var(--go);color:#062a15}
+button.b.on{background:var(--back);border-color:var(--back);color:#2c1c02}
+.mid{grid-column:2;grid-row:1/3;border:2px solid var(--line);border-radius:44px 44px 26px 26px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:8px;padding:10px 8px;text-align:center}
+.mid small{color:var(--mut);font-size:13px}
+.mid .head{font-size:13px;color:var(--mut);margin-bottom:auto}
+.mid .tail{margin-top:auto;font-size:13px;color:var(--mut)}
+.row{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.row label{display:flex;justify-content:space-between;align-items:baseline}
+.row label b{font-size:20px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:36px;margin:6px 0 0;accent-color:var(--acc)}
+#auto{width:100%;height:52px;font-size:17px}
+#msg{min-height:22px;margin-top:8px;color:var(--mut);font-size:15px}
+#stop{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:532px;margin:0 auto;height:72px;font-size:26px;font-weight:700;letter-spacing:8px;background:var(--stop);border-color:var(--stop);color:#fff;border-radius:18px}
+.help{color:var(--mut);font-size:14px;margin:0 2px}
+.help p{margin:0 0 8px}
+</style>
+</head>
+<body>
+<header><b>JUNO</b><span>Motor test</span><em id="st">Not connected</em></header>
+<p class="warn">Lift the dog first: all four wheels off the ground.</p>
+<div id="usb" hidden>
+<button id="bu">Connect USB</button>
+<p id="up">Plug the Mega into this computer with its USB-B cable, click the button above, pick the Mega's port in the list and click "Connect". It is the same COM port the Arduino IDE uploads to.</p>
+</div>
+<div class="dog">
+<div class="w" data-m="1"><h3>Left front<i>B K3</i></h3><button class="f" data-d="1">▲ Forward</button><button class="b" data-d="-1">▼ Back</button></div>
+<div class="mid" data-m="15"><div class="head">Head<br>▲</div><small>All four</small><button class="f" data-d="1">▲</button><button class="b" data-d="-1">▼</button><div class="tail">Tail</div></div>
+<div class="w" data-m="2"><h3>Right front<i>B K1</i></h3><button class="f" data-d="1">▲ Forward</button><button class="b" data-d="-1">▼ Back</button></div>
+<div class="w" data-m="4"><h3>Left rear<i>A K3</i></h3><button class="f" data-d="1">▲ Forward</button><button class="b" data-d="-1">▼ Back</button></div>
+<div class="w" data-m="8"><h3>Right rear<i>A K1</i></h3><button class="f" data-d="1">▲ Forward</button><button class="b" data-d="-1">▼ Back</button></div>
+</div>
+<div class="row">
+<label for="pw"><span>Power (60 to 255)</span><b id="pv">120</b></label>
+<input id="pw" type="range" min="60" max="255" step="5" value="120">
+</div>
+<div class="row">
+<button id="auto">Test all wheels</button>
+<div id="msg"></div>
+</div>
+<div class="help">
+<p id="how">The wheel turns while you hold the button and stops when you let go.</p>
+<p>A wheel does not turn: raise the power and try again. If it still does not turn, check its two wires and its socket on the Model Y motor board (the socket name is next to the wheel name).</p>
+<p>Only one wheel fails: swap its socket with a working wheel and test again. If the fault follows the wheel, the motor or its wires are bad; if it stays with the socket, that channel of the motor board is bad.</p>
+</div>
+<button id="stop">Stop</button>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var NAMES = {1: 'Left front', 2: 'Right front', 4: 'Left rear', 8: 'Right rear', 15: 'All four'};
+var HOLD_MS = 600, TAP_MS = 1500, AUTO_MS = 1200;   // while held, send "turn 0.6 s more" every 0.15 s; if the phone drops, the wheel stops within 0.6 s
+var WIFI = location.protocol === 'http:';
+var link = {ready: false, fast: false, send: function () {}, stop: function () {}};
+var hold = null, autoRun = 0, markTimer = 0;
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function st(text, cls) { var e = $('st'); e.textContent = text; e.className = cls || ''; }
+function msg(text) { $('msg').textContent = text || ''; }
+function pwm() { return +$('pw').value; }
+function mark(mask, dir) {
+clearTimeout(markTimer);
+var all = document.querySelectorAll('.on');
+for (var i = 0; i < all.length; i++) all[i].classList.remove('on');
+if (!mask) return;
+var boxes = document.querySelectorAll('[data-m]');
+for (var j = 0; j < boxes.length; j++) {
+var m = +boxes[j].getAttribute('data-m');
+if (m !== mask && !(mask === 15 && m !== 15)) continue;
+if (m !== 15) boxes[j].classList.add('on');
+var b = boxes[j].querySelector(dir > 0 ? '.f' : '.b');
+if (b) b.classList.add('on');
+}
+}
+function need() {
+if (link.ready) return true;
+msg(WIFI ? 'Not connected to the car yet; try again in a few seconds.' : 'Click "Connect USB" above first.');
+return false;
+}
+function press(mask, dir) {
+if (!need()) return;
+release(); autoRun++;
+var p = dir * pwm();
+mark(mask, dir);
+msg(NAMES[mask] + (dir > 0 ? ' forward' : ' back') + ', power ' + pwm());
+if (link.fast) {
+link.send(mask, p, HOLD_MS);
+hold = setInterval(function () { link.send(mask, p, HOLD_MS); }, 150);
+} else {
+link.send(mask, p, TAP_MS);
+markTimer = setTimeout(function () { mark(0); msg(''); }, TAP_MS);
+}
+}
+function release() {
+if (!hold) return;
+clearInterval(hold); hold = null;
+link.stop(); mark(0); msg('');
+}
+function stopAll() {
+autoRun++;
+if (hold) { clearInterval(hold); hold = null; }
+link.stop(); mark(0); msg('Stopped.');
+}
+async function auto() {
+if (!need()) return;
+release();
+var id = ++autoRun, order = [1, 2, 4, 8], gap = link.fast ? 500 : 1100;
+for (var i = 0; i < order.length && id === autoRun; i++) {
+for (var d = 1; d >= -1 && id === autoRun; d -= 2) {
+mark(order[i], d);
+msg('Testing: ' + NAMES[order[i]] + (d > 0 ? ' forward' : ' back') + ' (' + (i * 2 + (d > 0 ? 1 : 2)) + ' / 8)');
+link.send(order[i], d * pwm(), AUTO_MS);
+await sleep(AUTO_MS);
+if (id !== autoRun) return;
+mark(0);
+await sleep(gap);
+}
+}
+if (id === autoRun) msg('Done. Each wheel should have turned forward, then back, for 1 s each.');
+}
+var btns = document.querySelectorAll('.dog button');
+for (var i = 0; i < btns.length; i++) (function (b) {
+var mask = +b.parentNode.getAttribute('data-m'), dir = +b.getAttribute('data-d');
+b.addEventListener('pointerdown', function (e) { e.preventDefault(); press(mask, dir); });
+b.addEventListener('pointerup', release);
+b.addEventListener('pointercancel', release);
+b.addEventListener('pointerleave', release);
+b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+})(btns[i]);
+$('stop').addEventListener('pointerdown', function (e) { e.preventDefault(); stopAll(); });
+$('auto').addEventListener('click', auto);
+$('pw').addEventListener('input', function () { $('pv').textContent = pwm(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden) stopAll(); });
+window.addEventListener('pagehide', stopAll);
+window.addEventListener('blur', function () { if (hold) release(); });
+function slowText() { $('how').textContent = link.fast ? 'The wheel turns while you hold the button and stops when you let go.' : 'One tap turns the wheel for 1.5 s, then it stops. Press "Stop" to stop sooner.'; }
+function wifi() {
+var ws = null, fails = 0;
+function get(path) { try { fetch(path, {cache: 'no-store'}).catch(function () {}); } catch (e) {} }
+link.send = function (mask, p, ms) {
+if (ws && ws.readyState === 1) ws.send(new Uint8Array([84, mask, Math.abs(p), p < 0 ? 1 : 0, Math.round(ms / 20)]));
+else get('/m?m=' + mask + '&p=' + p + '&t=' + ms);
+};
+link.stop = function () {
+if (ws && ws.readyState === 1) ws.send(new Uint8Array([84, 0, 0, 0, 0]));
+else get('/x');
+};
+function open() {
+var s;
+try { s = new WebSocket('ws://' + location.host + '/ws'); } catch (e) { fail(); return; }
+s.binaryType = 'arraybuffer';
+s.onopen = function () { ws = s; fails = 0; link.ready = true; link.fast = true; st('Connected to the car', 'ok'); slowText(); msg(''); };
+s.onclose = function () {
+if (ws === s) {
+ws = null; link.ready = false; link.fast = false; autoRun++;
+if (hold) { clearInterval(hold); hold = null; }
+mark(0); st('Connecting to the car…'); slowText();
+}
+fail();
+};
+}
+function fail() {
+fails++;
+if (fails >= 2 && !link.ready) {
+fetch('/cfg', {cache: 'no-store'}).then(function (r) { if (ws) return; link.ready = r.ok; st(r.ok ? 'Connected to the car (slow mode)' : 'Cannot reach the car', r.ok ? 'ok' : 'bad'); slowText(); })
+.catch(function () { if (ws) return; link.ready = false; st('Cannot reach the car', 'bad'); });
+}
+setTimeout(open, fails > 4 ? 6000 : 1500);
+}
+st('Connecting to the car…');
+open();
+}
+function usb() {
+var port = null, writer = null, rd = null, enc = new TextEncoder(), ok = false, oldFw = false, busy = false;
+$('usb').hidden = false;
+if (!navigator.serial) {
+$('bu').disabled = true;
+$('up').textContent = 'This browser cannot use USB. Open this file in Chrome or Edge on a computer.';
+st('Cannot connect', 'bad');
+return;
+}
+function write(text) { if (writer) return writer.write(enc.encode(text)).catch(function () {}); }
+link.fast = true;
+link.send = function (mask, p, ms) { write('T ' + mask + ' ' + p + ' ' + ms + '\n'); };
+link.stop = function () { write('X\n'); };
+function line(s) {
+if (s.indexOf('Q v6.1') === 0) { ok = true; }
+else if (s.indexOf('Q v') === 0) { oldFw = true; }
+}
+async function reader(p) {
+var dec = new TextDecoder(), buf = '', r = p.readable.getReader();
+rd = r;
+try {
+for (;;) {
+var x = await r.read();
+if (x.done) break;
+buf += dec.decode(x.value, {stream: true});
+var parts = buf.split('\n'); buf = parts.pop();
+for (var i = 0; i < parts.length; i++) line(parts[i].trim());
+}
+} catch (e) {}
+try { r.releaseLock(); } catch (e) {}
+if (port === p) lost();
+}
+async function drop() {
+var p = port, r = rd, w = writer;
+port = null; rd = null; writer = null; ok = false; link.ready = false;
+try { if (r) await r.cancel(); } catch (e) {}
+try { if (w) w.releaseLock(); } catch (e) {}
+try { if (p) await p.close(); } catch (e) {}
+}
+function lost() {
+if (!port) return;
+if (hold) { clearInterval(hold); hold = null; }
+autoRun++; mark(0);
+drop();
+st('USB disconnected', 'bad'); $('bu').disabled = false; $('bu').textContent = 'Reconnect USB';
+}
+async function connect() {
+if (busy) return;
+busy = true; $('bu').disabled = true;
+try {
+if (port) await drop();
+var p = await navigator.serial.requestPort();
+await p.open({baudRate: 115200});
+port = p; writer = p.writable.getWriter(); ok = false; oldFw = false;
+reader(p);
+st('Waiting for the Mega to start…');
+$('up').textContent = 'Port open. The Mega restarts once; this takes a few seconds (about 10 s without the WiFi shield wires).';
+await sleep(2500);
+for (var i = 0; i < 50 && port === p && !ok && !oldFw; i++) { await write('Q\n'); await sleep(500); }
+if (ok && port === p) {
+link.ready = true; st('USB connected', 'ok'); $('bu').textContent = 'USB connected'; msg('');
+$('up').textContent = 'Ready. Just unplug the cable when you are done.';
+} else if (port === p) {
+st(oldFw ? 'Old firmware' : 'No reply from the Mega', 'bad'); $('bu').disabled = false;
+$('up').textContent = oldFw ? 'The Mega still has old firmware. Upload Juno_body (v6.1 or later) with the Arduino IDE, then connect again.'
+: 'No reply from the Mega. Check that you picked the Mega\'s port and that Juno_body (v6.1 or later) is uploaded.';
+}
+} catch (e) {
+$('bu').disabled = false;
+if (e && e.name === 'NotFoundError') st('Not connected');
+else {
+st('Cannot open the port', 'bad');
+$('up').textContent = 'Cannot open this port. Close the Arduino IDE Serial Monitor (it holds the port) and click again.';
+}
+}
+busy = false;
+}
+$('bu').addEventListener('click', connect);
+navigator.serial.addEventListener('disconnect', lost);
+}
+if (WIFI) wifi(); else usb();
+</script>
+</body>
+</html>

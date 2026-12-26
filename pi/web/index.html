@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<title>Juno</title>
+<style>
+/* One screen, read top to bottom: what Juno is doing, what was said, then the controls in thumb reach.
+   Talk is the largest target; Stop sits on the bottom edge, where a hand finds it without looking. Colors and type follow iOS. */
+:root{--bg:#000;--card:#1c1c1e;--fill:#2c2c2e;--sep:rgba(84,84,88,.6);--label:#fff;--label2:rgba(235,235,245,.64);--label3:rgba(235,235,245,.36);--bubble:#26252a;
+  --green:#30d158;--red:#ff453a;--orange:#ff9f0a;--blue:#0a84ff;--gray:#8e8e93;--blue-fill:#0a84ff;--red-fill:#ff453a;--on-tint:#fff;
+  --green-t:rgba(48,209,88,.2);--blue-t:rgba(10,132,255,.24);--orange-t:rgba(255,159,10,.26);--red-t:rgba(255,69,58,.4);color-scheme:dark;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f2f2f7;--card:#fff;--fill:#e5e5ea;--sep:rgba(60,60,67,.29);--label:#000;--label2:rgba(60,60,67,.7);--label3:rgba(60,60,67,.45);--bubble:#e9e9eb;
+  --green:#1d7a35;--red:#d70015;--orange:#b25000;--blue:#0040dd;--gray:#6c6c70;--blue-fill:#0062e0;--red-fill:#d70015;--on-tint:#fff;
+  --green-t:rgba(52,199,89,.2);--blue-t:rgba(0,122,255,.16);--orange-t:rgba(255,149,0,.3);--red-t:rgba(255,59,48,.4);color-scheme:light}}
+:root[data-theme="light"]{--bg:#f2f2f7;--card:#fff;--fill:#e5e5ea;--sep:rgba(60,60,67,.29);--label:#000;--label2:rgba(60,60,67,.7);--label3:rgba(60,60,67,.45);--bubble:#e9e9eb;
+  --green:#1d7a35;--red:#d70015;--orange:#b25000;--blue:#0040dd;--gray:#6c6c70;--blue-fill:#0062e0;--red-fill:#d70015;--on-tint:#fff;
+  --green-t:rgba(52,199,89,.2);--blue-t:rgba(0,122,255,.16);--orange-t:rgba(255,149,0,.3);--red-t:rgba(255,59,48,.4);color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--label);font:17px/1.3 var(--font);-webkit-font-smoothing:antialiased;display:flex;justify-content:center;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#app{width:100%;max-width:520px;height:100%;height:100dvh;display:flex;flex-direction:column;padding:0 16px;padding-top:env(safe-area-inset-top)}
+button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.armed,button.armed{outline:3px solid var(--label);outline-offset:3px}
+
+.nav{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:44px;touch-action:none}
+.nav h1{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;text-align:center}
+.navbtn{justify-self:start;color:var(--blue);font-size:17px;min-height:44px;min-width:44px;text-align:left;border-radius:10px}
+.conn{justify-self:end;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--label2);white-space:nowrap}
+.conn b{width:8px;height:8px;border-radius:50%;background:var(--gray);flex:none}
+.conn.on b{background:var(--green)}
+
+.status{flex:none;display:block;width:100%;text-align:left;background:var(--card);border-radius:26px;padding:16px 18px 13px;margin-top:4px;touch-action:none}
+.st-row{display:flex;align-items:center;gap:12px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--gray);flex:none;transition:background .2s}
+.word{font-size:34px;line-height:41px;font-weight:700;letter-spacing:-.02em}
+.subrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:2px}
+.sub{display:block;font-size:17px;line-height:22px;color:var(--label2)}
+.sub.pace{flex:none;font-size:15px;font-variant-numeric:tabular-nums}
+.track{position:relative;display:block;height:10px;margin-top:14px;border-radius:5px;background:var(--fill);overflow:hidden}
+.zone{position:absolute;top:0;bottom:0;left:0}
+.zone.h{background:var(--orange-t)}
+.zone.x{background:var(--red-t)}
+.ob{position:absolute;top:0;bottom:0;width:8px;border-radius:4px;background:var(--orange);transform:translateX(-50%);transition:left .12s linear;display:none}
+.ob.edge{background:var(--red)}
+.scale{display:flex;justify-content:space-between;font-size:11px;line-height:13px;color:var(--label3);margin-top:5px}
+
+.test{flex:0 1 auto;min-height:0;overflow-y:auto;margin-top:10px;padding:12px;background:var(--card);border-radius:20px}
+.chipsrow{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px;touch-action:pan-x}
+.chipsrow::-webkit-scrollbar{display:none}
+.chipsrow+.chipsrow{margin-top:8px}
+.chip{flex:none;min-height:40px;padding:0 14px;border-radius:20px;background:var(--fill);font-size:15px;font-weight:500;white-space:nowrap}
+.cap{flex:none;align-self:center;font-size:13px;color:var(--label2)}
+.chip.on{background:var(--green-t);color:var(--green)}
+.chip.danger{color:var(--red)}
+.typerow{display:flex;gap:8px;margin-top:8px}
+.typerow input{flex:1;min-width:0;height:40px;border-radius:20px;border:0;background:var(--fill);color:var(--label);font:inherit;font-size:15px;padding:0 14px;outline:none;-webkit-user-select:text;user-select:text}
+.typerow input::placeholder{color:var(--label3)}
+.typerow .chip{background:var(--blue-fill);color:var(--on-tint);font-weight:600}
+.note{margin-top:8px;font-size:12px;line-height:16px;color:var(--label2)}
+.note a{color:var(--blue)}
+
+#log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 0 10px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 16px);mask-image:linear-gradient(to bottom,transparent 0,#000 16px)}
+#log>div{cursor:pointer}
+.j{align-self:flex-start;max-width:88%}
+.j p{margin:0;background:var(--bubble);border-radius:20px;padding:10px 14px;font-size:20px;line-height:25px;font-weight:500}
+.j p.quiet{font-size:15px;line-height:20px;color:var(--label2);font-weight:400}
+.meta{font-size:12px;line-height:16px;color:var(--label2);margin:4px 0 0 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.meta i{font-style:normal;font-weight:600}
+.meta i.a-go{color:var(--green)}
+.meta i.a-slow,.meta i.a-over{color:var(--blue)}
+.meta i.a-stop{color:var(--orange)}
+.u{align-self:flex-end;max-width:80%;background:var(--blue-fill);color:var(--on-tint);padding:9px 14px;border-radius:20px;font-size:17px;line-height:22px}
+.u.live{opacity:.72}
+.s{align-self:center;font-size:12px;line-height:16px;color:var(--label3);text-align:center}
+.s.warn{color:var(--orange)}
+.s.pic{align-self:flex-start;margin-left:2px}
+.s.pic img{display:block;max-width:min(60%,220px);max-height:132px;border-radius:14px}
+
+.dock{flex:none;display:flex;flex-direction:column;gap:10px;border-top:.5px solid var(--sep);padding:10px 0 calc(10px + env(safe-area-inset-bottom));touch-action:none}
+.row3{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:1.3fr .8fr 1fr;gap:10px}
+.btn{min-height:56px;border-radius:18px;background:var(--fill);font-size:clamp(15px,4.3vw,17px);font-weight:600;line-height:1.15;padding:4px 6px}
+#cGo{background:var(--green-t);color:var(--green)}
+#cOver{background:var(--blue-t);color:var(--blue)}
+.talk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:clamp(96px,16vh,132px);border-radius:30px;background:var(--blue-fill);color:var(--on-tint)}
+.talk .ic{height:36px;display:flex;align-items:center;justify-content:center}
+.talk .t1{font-size:22px;line-height:27px;font-weight:700;letter-spacing:-.01em}
+.talk .t2{font-size:13px;line-height:17px;opacity:.86;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.talk.off{background:var(--fill);color:var(--label2)}
+.talk.live{animation:pulse 1.4s ease-in-out infinite}
+.talk.wake{box-shadow:inset 0 0 0 3px rgba(255,255,255,.5)}
+.bars{display:none;gap:4px;align-items:center;height:36px}
+.bars i{width:5px;height:12px;border-radius:3px;background:currentColor;animation:bar .9s ease-in-out infinite}
+.bars i:nth-child(2){animation-delay:.15s}
+.bars i:nth-child(3){animation-delay:.3s}
+.bars i:nth-child(4){animation-delay:.45s}
+.bars i:nth-child(5){animation-delay:.6s}
+.talk.live .bars{display:flex}
+.talk.live svg{display:none}
+@keyframes bar{0%,100%{height:10px}50%{height:32px}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 var(--blue-t)}50%{box-shadow:0 0 0 10px var(--blue-t)}}
+button.stop{min-height:76px;border-radius:24px;background:var(--red-fill);color:var(--on-tint);font-size:24px;font-weight:700;letter-spacing:-.01em}
+.btn:active,.chip:active{opacity:.7}
+button.stop:active,.talk:active{opacity:.85}
+@media (prefers-reduced-motion: reduce){.talk.live,.bars i{animation:none}.bars i{height:22px}}
+/* short screens (a phone browser with its toolbars showing): the same layout, a little tighter, so the conversation keeps some room */
+@media (max-height: 700px){.status{padding:12px 16px 10px;border-radius:22px}.word{font-size:28px;line-height:34px}.track{margin-top:10px}.dock{gap:8px}
+  .btn{min-height:50px;border-radius:16px}.talk{min-height:clamp(84px,15vh,120px);border-radius:26px}button.stop{min-height:66px;border-radius:22px;font-size:22px}}
+@media (max-height: 600px){.scale{display:none}.btn{min-height:46px}.talk{min-height:80px;gap:1px}.talk .ic,.bars{height:26px}.talk svg{height:26px;width:auto}.talk .t1{font-size:20px;line-height:24px}button.stop{min-height:60px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="nav">
+    <button class="navbtn" id="testBtn">Test</button>
+    <h1>Juno</h1>
+    <span class="conn" id="conn"><b></b><span id="connT">connecting</span></span>
+  </header>
+
+  <button class="status" id="status">
+    <span class="st-row"><span class="dot" id="dot"></span><span class="word" id="word">Stopped</span></span>
+    <span class="subrow"><span class="sub" id="sub"></span><span class="sub pace" id="paceT"></span></span>
+    <span class="track" aria-hidden="true"><span class="zone h" id="zh"></span><span class="zone x" id="zx"></span><span class="ob" id="ob"></span></span>
+    <span class="scale" aria-hidden="true"><span>Juno</span><span>1 m</span><span>2 m</span><span>3 m</span><span>4 m</span></span>
+  </button>
+
+  <section class="test" id="test" hidden>
+    <div class="chipsrow">
+      <span class="cap" id="obCap"></span><button class="chip" data-ob="3"></button><button class="chip" data-ob="1.5"></button><button class="chip" data-ob="0.6"></button>
+      <button class="chip" data-edge="2.5"></button><button class="chip" id="clear"></button><button class="chip" id="camT"></button><input type="file" id="camFile" accept="image/*" hidden>
+    </div>
+    <div class="chipsrow">
+      <button class="chip on" id="sensor"></button><button class="chip on" id="voice"></button><button class="chip on" id="hear"></button><button class="chip" id="wakeW"></button><button class="chip" id="earsW" hidden></button>
+      <button class="chip" id="lang"></button><button class="chip danger" id="reset"></button>
+    </div>
+    <div class="typerow"><input id="txt" autocomplete="off" enterkeyhint="send"><button class="chip" id="send"></button></div>
+    <div class="note"><span id="noteT"></span> <a href="/api/log" id="logl"></a><span id="micNote"></span><span id="wakeNote"></span><span id="camNote"></span></div>
+  </section>
+
+  <main id="log"></main>
+
+  <footer class="dock">
+    <div class="row3">
+      <button class="btn" id="cSlow" data-say="slower"></button>
+      <button class="btn" id="cGo" data-say="go"></button>
+      <button class="btn" id="cFast" data-say="faster"></button>
+    </div>
+    <div class="row2">
+      <button class="btn" id="cOver" data-say="I know, go on"></button>
+      <button class="btn" id="cLook"></button>
+      <button class="btn" id="cRep"></button>
+    </div>
+    <button class="talk" id="talk">
+      <span class="ic"><svg width="28" height="36" viewBox="0 0 28 36" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="8.5" y="1.5" width="11" height="20" rx="5.5" fill="currentColor" stroke="none"/><path d="M3 16v1.5a11 11 0 0 0 22 0V16M14 28.5V34M8.5 34h11"/></svg><span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
+      <span class="t1" id="talkT"></span><span class="t2" id="talkS"></span>
+    </button>
+    <button class="stop" id="cStop" data-say="stop"></button>
+  </footer>
+</div>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], log = $('#log');
+let last = 0, first = true, voice = true, hear = true, session = null, cur = null, lastJuno = null, sensorOn = true, online = null, recOn = false, prevKey = null, wakeOn = false, cam = 'none', earsWant = true;
+let lang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';                      // start in the phone's language
+let lim = {hold_m: 1, hard_m: .35, clear_m: 4};
+try { const s = JSON.parse(localStorage.getItem('juno') || '{}'); if (s.voice === false) voice = false; if (s.hear === false) hear = false; if (s.lang === 'zh' || s.lang === 'en') lang = s.lang; if (s.wake === true) wakeOn = true; if (s.ears === false) earsWant = false; } catch (e) {}
+function keepSettings(){ try { localStorage.setItem('juno', JSON.stringify({voice, hear, lang, wake: wakeOn, ears: earsWant})); } catch (e) {} }
+const zh = () => lang === 'zh', pick = a => a[zh() ? 1 : 0];
+const PV = window.JUNO_PREVIEW || null;                // set only by the preview build, where the dog is simulated inside the page
+const norm = t => String(t || '').toLowerCase().replace(/[\s.,!?;:'"“”‘’，。！？；：、…~\-]+/g, '');     // for comparing heard words: no case, spaces or punctuation
+// A plain "stop", also said twice or with "please". The same rule as the safety layer (is_stop in brain.py).
+const STOP_RE = /^(?:please|juno|okay|ok|hey|请|快|朱诺)*(?:stop|wait|halt|停下来|停一下|停下|等一下|等等|站住|别走|停)+(?:it|now|please|here|juno|吧|啊|呀|了)*$/;
+const isStopText = t => STOP_RE.test(String(t || '').toLowerCase().replace(/[\s.!?,。！？，、]+/g, ''));
+// iPhone and iPad on iOS 27 or later (or a browser there that does not tell): their speech recognition goes deaf when a session is cut short, or is kept open
+// while the page speaks (WebKit bug 321436). So there: a spoken answer first, then one short session that ends by itself, and no wake word.
+const UA = navigator.userAgent || '', IOS = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const GENTLE = IOS && +((/Version\/(\d+)/.exec(UA) || [0, 99])[1]) >= 27;
+if (GENTLE) wakeOn = false;
+// ---- test log: with ?debug=1 in the address, or when the Pi was started with JUNO_DEBUG=1, the page reports what its microphone and its voice did to the session log on the Pi ----
+let dbg = /[?&]debug=1(?:&|$)/.test(location.search), notes = [], noteT = 0, srN = 0; const t00 = Date.now();
+function note(what, d){ if (!dbg) return; notes.push(Object.assign({what, ms: Date.now() - t00}, d || {})); if (notes.length > 200) notes.shift(); if (!noteT) noteT = setTimeout(flushNotes, 600); }
+function flushNotes(){ noteT = 0; if (!notes.length) return; post('/api/client', {items: notes.splice(0, 30)}); if (notes.length) noteT = setTimeout(flushNotes, 250); }
+function hello(){ note('hello', {ua: UA.slice(0, 220), ios: IOS, gentle: GENTLE, sr: !!SR, vin: voiceIn, wake: wakeOn, lang, tts: canSpeak, ears: earsHave(), gum: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), standalone: !!navigator.standalone, w: innerWidth, h: innerHeight}); }
+function watch(r, tag){                                // every event of a speech recognizer, for the test log
+  if (!dbg || !r.addEventListener) return; const id = ++srN;
+  for (const n of ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend', 'end', 'nomatch']) r.addEventListener(n, () => note('sr', {id, tag, ev: n}));
+  r.addEventListener('error', e => note('sr', {id, tag, ev: 'error', err: String((e && e.error) || ''), msg: String((e && e.message) || '').slice(0, 80)}));
+  r.addEventListener('result', e => { let f = 0, last = ''; for (let k = 0; k < e.results.length; k++){ if (e.results[k].isFinal) f++; last = e.results[k][0].transcript; } note('sr', {id, tag, ev: 'result', n: e.results.length, i: e.resultIndex || 0, fin: f, text: String(last).slice(0, 80)}); });
+}
+
+// ---- every word on the page, as [English, Chinese] ----
+const T = {
+  go: ['Go', '走'], goSay: ['go', '走吧'], stop: ['Stop', '停'], stopSay: ['stop', '停'], over: ['I know, go on', '我知道，继续'], overSay: ['I know, go on', '我知道，继续走'], rep: ['Repeat', '再说一遍'],
+  slowB: ['Slower', '慢一点'], slowSay: ['slower', '慢一点'], fastB: ['Faster', '快一点'], fastSay: ['faster', '快一点'], pace: ['Pace ', '速度 '],
+  talk: ['Hold to talk', '按住说话'], talkS: ['Let go to send', '松手发送'], tap: ['Tap to talk', '点一下说话'], tapS: ['Stops when you pause', '停顿后自动结束'],
+  yes: ['Yes?', '请说。'], wait: ['One moment', '稍等'], waitS: ['Opening the microphone', '正在打开麦克风'], heardB: ['Heard: “', '听到：“'],
+  micDeaf: ['The microphone gave me nothing. Wait a moment, then tap again.', '麦克风没有声音进来。等一下再点。'],
+  introTap: ['The controls are at the bottom of the screen. The big button is Talk: tap it, wait for Juno to answer, then speak. Stop is the lowest button and works on the first tap. Touch any button to hear its name.',
+             '按键在屏幕下方。中间的大按键是说话：点一下，等 Juno 应一声，再说。最下面是停，按一下就生效。碰一下任何按键，会读出它的名字。'],
+  wakeNoIos: ['The wake word does not work in this iPhone browser yet. Tap the big button to talk.', '这台 iPhone 的浏览器暂时用不了唤醒词。点一下大键再说话。'],
+  wkIos: [' Wake word: not on this iPhone yet (an iOS 27 fault).', ' 唤醒词：这台 iPhone 暂时不能用（iOS 27 的故障）。'], dbgOn: [' Test log on.', ' 测试记录已开。'],
+  live: ['Listening', '正在听'], liveHold: ['Let go to send', '松手发送'], liveTap: ['Tap to finish', '点一下结束'], noIn: ['No voice input here', '这里不能语音输入'], noInS: ['Use the buttons above', '请用上面的按键'],
+  test: ['Test', '测试'], done: ['Done', '完成'], ph: ['Type instead of talking', '不说话，改用打字'], send: ['Send', '发送'],
+  ob: ['Obstacle', '障碍'], edge: ['Edge', '边缘'], m: ['m', '米'], clear: ['Clear front', '清空前方'], sensor: ['Sensor', '传感器'], voice: ['Juno voice', 'Juno 声音'], hear: ['Touch to hear', '按键朗读'],
+  on: ['on', '开'], off: ['off', '关'], reset: ['Reset', '重置'],
+  note: ['Simulated body: this page does not move the wheels or the servos.', '模拟的身体：这个页面不会驱动轮子和舵机。'], logl: ["Download this session's log", '下载这次的记录'],
+  notePv: ['Preview: the dog, its sensors and the safety layer are simulated inside this page.', '预览版：狗、传感器和安全层都在这个页面里模拟。'],
+  noVoice: [' This browser cannot speak, so buttons act on one tap.', ' 这个浏览器不能出声，所以按键按一下就执行。'],
+  vinClaude: [' Voice input: Claude dictation.', ' 语音输入：Claude 听写。'], vinBrowser: [' Voice input: this browser.', ' 语音输入：用浏览器自带的。'],
+  vinHttps: [' Voice input needs the https address of this page.', ' 语音输入要用这个页面的 https 地址。'], vinNone: [' This browser has no voice input.', ' 这个浏览器没有语音输入。'],
+  vinPv: [' In the preview, voice input works only in the Claude desktop app.', ' 预览里的语音输入只能在 Claude 桌面版里用。'],
+  quiet: ['(stays quiet)', '（不出声）'], yourCall: ['your call', '你的决定'], fixed: ['fixed line (model unreachable)', '固定台词（连不上模型）'], safety: ['Safety layer: ', '安全层：'],
+  again: ['. Tap again to use it', '。再按一下执行'],
+  intro: ['The controls are at the bottom of the screen. The big button is Hold to talk: hold it, speak, then let go. Stop is the lowest button and works on the first tap. Touch any button to hear its name.',
+          '按键在屏幕下方。中间的大按键是按住说话：按住，说完再松手。最下面是停，按一下就生效。碰一下任何按键，会读出它的名字。'],
+  lost: ['Lost the connection to Juno', '和 Juno 的连接断了'], back: ['Connected to Juno again', '重新连上 Juno 了'], noLine: ['Juno has not said anything yet', 'Juno 还没说过话'],
+  didReset: ['Reset', '已重置'], noMic: ['The microphone is not allowed here', '这里不允许用麦克风'], noHeard: ['I did not hear anything', '没有听到声音'],
+  tapInstead: ['Holding does not work here. Tap the button twice, then speak.', '这里不能按住说话。点两下按键，然后说。'],
+  heard: ['You said: ', '你说：'], junoQuiet: ['Juno stayed quiet', 'Juno 没有出声'], noLink: ['Not connected to Juno yet', '还没连上 Juno'],
+  look: ['Look', '看一下'], lookSay: ['look', '看一下'], camT: ['Test picture', '测试照片'], pic: ['A picture Juno took', 'Juno 拍的一张照片'],
+  camSet: ['Test picture set. Press Look to hear it described.', '测试照片放好了。按“看一下”听描述。'], camBad: ['That file is not a picture I can use', '这个文件不是能用的照片'],
+  camNone: [' Camera: none.', ' 摄像头：没有。'], camReady: [' Camera: ready.', ' 摄像头：可以拍。'],
+  camTestP: [' Camera: test picture. It is sent to the language model when Juno looks.', ' 摄像头：测试照片。Juno 看的时候会把它发给语言模型。'],
+  earsW: ['Pi ears', 'Pi 来听'], earS: ['or tap to talk', '或点一下再说'], vinPi: [' Voice input: the Pi is listening.', ' 语音输入：由 Pi 来听。'],
+  earsOther: ['Another phone or computer is now doing the listening.', '现在由另一台手机或电脑在听。'], wakeEars: ['The Pi is listening, so the wake word is always on.', 'Pi 在听，唤醒词一直开着。'],
+  wake: ['Wake word', '唤醒词'], wakeT: ['Say “Hey Juno”', '说“Hey Juno”'], wakeS: ['or hold to talk', '或按住说话'],
+  wakeHow: ['Say Hey Juno, then what you want. Stop works without the name.', '先说 Hey Juno，再说你要什么。说“停”不用喊名字。'],
+  wakeIntro: ['The wake word is on: say Hey Juno, then what you want.', '唤醒词开着：先说 Hey Juno，再说你要什么。'],
+  wakeLost: ['Wake word listening has stopped. Touch the screen to start it again.', '唤醒词停止监听了。碰一下屏幕重新开始。'],
+  wkOn: [' Wake word: listening.', ' 唤醒词：正在听。'], wkPause: [' Wake word: paused. Touch the screen.', ' 唤醒词：已暂停，碰一下屏幕。'], wkHeard: [' Heard: ', ' 听到：'], wkNot: [' (not used)', '（没有采用）'],
+};
+const W = {stopped: ['Stopped', '停着'], walking: ['Walking', '行走中'], slow: ['Slow', '慢走'], hold: ['Holding', '停住'], over: ['Passing slowly', '慢速通过'], hard: ['Hard stop', '不能前进']};   // shown
+const WS = {stopped: ['stopped', '停着'], walking: ['walking', '正在走'], slow: ['walking slowly', '正在慢走'], hold: ['holding for safety', '为了安全停住了'], over: ['passing slowly, your call', '按你的决定慢速通过'], hard: ['hard stop, cannot go forward', '不能再往前']};   // spoken
+const C = {hard: 'var(--red)', over: 'var(--blue)', hold: 'var(--orange)', walking: 'var(--green)', slow: 'var(--blue)', stopped: 'var(--gray)'};
+// spoken names of the controls
+const L = {cSlow: ['Slower', '慢一点'], cFast: ['Faster', '快一点'], cGo: ['Go', '走'], cStop: ['Stop', '停'], cOver: ['I know, go on', '我知道，继续'], cRep: ['Repeat what Juno said', '再说一遍 Juno 的话'], send: ['Send', '发送'], txt: ['Type a message', '打字输入'],
+           clear: ['Clear the front', '清空前方'], reset: ['Reset', '重置'], testBtn: ['Test controls', '测试按键'], open: ['open', '已展开'], closed: ['closed', '已收起'], logl: ['Download the log', '下载记录'],
+           talk: ['Hold to talk. Hold it, speak, then let go. Or tap it again and speak.', '按住说话。按住，说完再松手。也可以再点一下，然后说。'],
+           talkTap: ['Talk. Tap it again, then speak.', '说话。再点一下，然后说。'],
+           cLook: ['Look. Juno takes a picture and says what is ahead.', '看一下。Juno 拍一张照片，说出前面有什么。'],
+           talkGentle: ['Talk. Tap it again, wait for Juno to answer, then speak.', '说话。再点一下，等 Juno 应一声，再说。'],
+           talkEars: ['Talk. Say Hey Juno, then what you want. Or tap this button again, wait for Juno to answer, then speak.', '说话。先说 Hey Juno，再说你要什么。也可以再点一下这个键，等 Juno 应一声，再说。'],
+           talkWake: ['Talk. The wake word is on: say Hey Juno, then what you want. Or hold this button and talk.', '说话。唤醒词开着：先说 Hey Juno，再说你要什么。也可以按住这个键说。'], talkOff: ['Voice input is not available here. Use the buttons above.', '这里不能语音输入，请用上面的按键。']};
+const ACT = {faster: ['go', ['faster', '加快']], slower: ['slow', ['slower', '放慢']], go: ['go', ['walk', '走']], slow: ['slow', ['walk slowly', '慢走']], stop: ['stop', ['stop', '停']], left: ['slow', ['turn left', '左转']], right: ['slow', ['turn right', '右转']], look: ['slow', ['look', '看一下']]};
+
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function scroll(){ log.scrollTop = log.scrollHeight; }
+
+// ---- sound: Juno's voice, the page's own (faster, higher) voice for reading controls, short tones and a buzz ----
+const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window, keep = [];
+let unlocked = false, pending = null, ac = null;
+if (!canSpeak){ hear = false; voice = false; }             // a browser that cannot speak: buttons act on one tap
+const said = [];                                       // Juno's lines handed to the speech engine and not finished yet
+const backs = []; let spEnd = 0;                       // what the page said lately and when it last stopped: an open microphone may hear it back
+function utter(text, l, rate, pitch, line, after, id, own){
+  if (!own && piVoice()) return piUtter(text, l, rate, pitch, line, after, id);       // the Pi is listening: it also does the speaking
+  const u = new SpeechSynthesisUtterance(text); u.lang = l === 'zh' ? 'zh-CN' : 'en-US'; u.rate = rate; u.pitch = pitch;
+  const h = {n: norm(text), t: Date.now(), on: true, est: 800 + text.length*(l === 'zh' ? 300 : 85)/rate}; if (h.n){ backs.push(h); if (backs.length > 12) backs.shift(); }   // est: the longest this can take, in case the engine never reports the end
+  if (line){ line.t0 = h.t; line.est = 1500 + text.length*(l === 'zh' ? 420 : 110); said.push(line); }
+  u.onstart = () => { h.t = Date.now(); if (line) line.t0 = h.t; note('tts', {ev: 'start', text: text.slice(0, 40)}); };
+  u.onend = u.onerror = e => { h.on = false; h.t = spEnd = Date.now(); if (line){ const i = said.indexOf(line); if (i >= 0) said.splice(i, 1); }
+    note('tts', {ev: (e && e.type) || 'end', text: text.slice(0, 40)}); if (after){ const f = after; after = null; f(); } };
+  keep.push(u); if (keep.length > 8) keep.shift(); try { speechSynthesis.speak(u); } catch (e) {}
+}
+function hush(){ said.length = 0; vHush(); try { if (canSpeak && (speechSynthesis.speaking || speechSynthesis.pending)){ speechSynthesis.cancel(); spEnd = Date.now(); } } catch (e) {} for (const h of backs) h.on = false; }
+function cutIn(){                                      // stop all speech; returns Juno's line that was cut short, so it can be said again afterwards
+  const c = said.length ? said[said.length - 1] : null, cut = c && Date.now() - c.t0 < c.est ? {text: c.text, lang: c.lang} : null; hush(); return cut;
+}
+function speak(text, l, force, id){                  // Juno's line. Browsers stay silent until the first touch, and Juno waits while the microphone is open
+  if (!text || !canSpeak || (!voice && !force)) return;
+  if (!unlocked || recOn){ pending = {text, lang: l}; return; }
+  utter(text, l, 1, 1, {text, lang: l}, null, id);
+}
+function uiSay(text, l){                             // read a control: cuts in at once (never while the microphone is open); a line of Juno's that it cut short follows it
+  if (!hear || recOn || !text || !canSpeak) return; const cut = cutIn(); utter(text, l || lang, 1.2, 1.3); if (cut && voice) utter(cut.text, cut.lang, 1, 1, cut);
+}
+function uiNote(text, l){ if ((!hear && !voice) || !text || !canSpeak || !unlocked || recOn) return; utter(text, l || lang, 1.2, 1.3); }   // a notice: waits its turn
+function tones(list){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); let t = ac.currentTime;
+  for (const [f, ms] of list){ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = .08; o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms/1000); t += ms/1000 + .03; } } catch (e) {} }
+function beep(f, ms){ tones([[f || 880, ms || 70]]); }
+function buzz(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+// ---- words for distances and states ----
+function meters(v){ const n = +(+v).toFixed(1); return zh() ? n + ' 米' : n + (n === 1 ? ' meter' : ' meters'); }
+function subText(s){                                   // the line under the big state word
+  if (s.front === 'unknown') return pick(['No sensor data', '没有传感器数据']);
+  if (s.front_m == null || s.front_m > lim.clear_m) return zh() ? '前方 ' + lim.clear_m + ' 米内没有东西' : 'Nothing within ' + lim.clear_m + ' m';
+  const d = s.front_m.toFixed(1), edge = s.front_kind === 'drop_edge';
+  return zh() ? '前方 ' + d + ' 米' + (edge ? '是边缘' : '有东西') : (edge ? 'Edge ' : 'Something ') + d + ' m ahead';
+}
+function frontSpoken(s){
+  if (s.front === 'unknown') return pick(['no sensor data', '没有传感器数据']);
+  if (s.front_m == null || s.front_m > lim.clear_m) return zh() ? meters(lim.clear_m) + '内是空的' : 'clear for ' + meters(lim.clear_m);
+  const edge = s.front_kind === 'drop_edge';
+  return zh() ? meters(s.front_m) + '有' + (edge ? '边缘' : '东西') : (edge ? 'an edge at ' : 'something at ') + meters(s.front_m);
+}
+function wordKey(s){ return s.hard ? 'hard' : s.override ? 'over' : s.hold ? 'hold' : s.mode === 'walking' ? 'walking' : s.mode === 'slow' ? 'slow' : 'stopped'; }
+function statusSpoken(){
+  if (!cur) return pick(T.noLink);
+  const p = cur.pace ? (zh() ? '速度第 ' + cur.pace + ' 档，共 ' + cur.paces + ' 档。' : ' Pace ' + cur.pace + ' of ' + cur.paces + '.') : '';
+  return (zh() ? '状态：' + WS[wordKey(cur)][1] + '。前方' + frontSpoken(cur) + '。' : 'Status: ' + WS[wordKey(cur)][0] + '. Ahead: ' + frontSpoken(cur) + '.') + p;
+}
+function labelOf(b){                                  // what a control says when it is touched
+  const sw = (t, v) => pick(t) + pick([', ', '，']) + pick(v ? T.on : T.off);
+  if (b.id === 'status') return statusSpoken();
+  if (b.id === 'talk') return pick(voiceIn === 'pi' ? L.talkEars : voiceIn === 'none' ? L.talkOff : wk ? L.talkWake : GENTLE ? L.talkGentle : canHold() ? L.talk : L.talkTap);
+  if (b.dataset.ob) return zh() ? '放一个障碍，' + meters(b.dataset.ob) : 'Put an obstacle at ' + meters(b.dataset.ob);
+  if (b.dataset.edge) return zh() ? '放一个边缘，' + meters(b.dataset.edge) : 'Put an edge at ' + meters(b.dataset.edge);
+  if (b.id === 'sensor') return sw(T.sensor, sensorOn);
+  if (b.id === 'voice') return sw(T.voice, voice);
+  if (b.id === 'hear') return sw(T.hear, hear);
+  if (b.id === 'wakeW') return sw(T.wake, wakeOn);
+  if (b.id === 'earsW') return sw(T.earsW, !!ear);
+  if (b.id === 'camT') return sw(T.camT, cam === 'test picture');
+  if (b.id === 'lang') return pick(['Language, English', '语言，中文']);
+  if (b.id === 'testBtn') return pick(L.testBtn) + pick([', ', '，']) + pick($('#test').hidden ? L.closed : L.open);
+  return L[b.id] ? pick(L[b.id]) : (b.getAttribute('aria-label') || b.textContent.trim());
+}
+
+// ---- put the words on the page ----
+function paintSwitches(){
+  $('#earsW').hidden = !earsHave(); $('#wakeW').hidden = voiceIn === 'pi';      // the Pi's own ears, when it has them: the wake word is then always on
+  [['#sensor', T.sensor, sensorOn], ['#voice', T.voice, voice], ['#hear', T.hear, hear], ['#wakeW', T.wake, wakeOn], ['#earsW', T.earsW, !!ear], ['#camT', T.camT, cam === 'test picture']].forEach(([q, t, v]) => {
+    const b = $(q); b.textContent = pick(t) + ' ' + pick(v ? T.on : T.off); b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); });
+  log.setAttribute('aria-live', voice ? 'off' : 'polite');      // a screen reader reads new lines only when the page itself is not speaking them
+}
+function paintTalk(){
+  const b = $('#talk'), pi = voiceIn === 'pi', on = !!vs || earAwake(), none = voiceIn === 'none', w = (!!wk || pi) && !on, hold = canHold(), opening = !!vs && vs.gentle && !vs.open;
+  const fresh = w && heard && !heard.used && Date.now() - heard.t < 4000;      // words the open microphone heard and did not use: shown for a moment
+  b.classList.toggle('live', on); b.classList.toggle('off', none && !on); b.classList.toggle('wake', w);
+  $('#talkT').textContent = pick(opening ? T.wait : on ? T.live : none ? T.noIn : w ? T.wakeT : hold ? T.talk : T.tap);
+  $('#talkS').textContent = fresh ? pick(T.heardB) + (heard.text.length > 26 ? heard.text.slice(0, 26) + '…' : heard.text) + '”'
+    : pick(opening ? T.waitS : on ? (vs && vs.mode === 'hold' ? T.liveHold : T.liveTap) : none ? T.noInS : w ? (pi ? T.earS : T.wakeS) : hold ? T.talkS : T.tapS);
+  b.setAttribute('aria-label', pick(on ? T.live : none ? L.talkOff : w ? (pi ? L.talkEars : L.talkWake) : hold ? T.talk : T.tap)); b.setAttribute('aria-pressed', on);
+  $('#micNote').textContent = pick(T[pi ? 'vinPi' : voiceIn === 'claude' ? 'vinClaude' : voiceIn === 'browser' ? 'vinBrowser' : PV ? 'vinPv' : SR ? 'vinHttps' : 'vinNone']) + (canSpeak ? '' : pick(T.noVoice));
+  $('#camNote').textContent = pick(T[cam === 'test picture' ? 'camTestP' : cam === 'ready' ? 'camReady' : 'camNone']);
+  $('#wakeNote').textContent = (pi ? (heard ? pick(T.wkHeard) + '“' + heard.text + '”' + (heard.used ? '' : pick(T.wkNot)) : '') : GENTLE && !none ? pick(T.wkIos) : !wakeOn || none ? '' : pick(wk ? T.wkOn : T.wkPause) + (heard ? pick(T.wkHeard) + '“' + heard.text + '”' + (heard.used ? '' : pick(T.wkNot)) : ''))
+    + (dbg ? pick(T.dbgOn) : '');
+}
+function paint(){
+  $('#cGo').textContent = pick(T.go); $('#cGo').dataset.say = pick(T.goSay); $('#cStop').textContent = pick(T.stop); $('#cStop').dataset.say = pick(T.stopSay);
+  $('#cOver').textContent = pick(T.over); $('#cOver').dataset.say = pick(T.overSay); $('#cRep').textContent = pick(T.rep); $('#cLook').textContent = pick(T.look);
+  $('#cSlow').textContent = pick(T.slowB); $('#cSlow').dataset.say = pick(T.slowSay); $('#cFast').textContent = pick(T.fastB); $('#cFast').dataset.say = pick(T.fastSay);
+  $('#testBtn').textContent = pick($('#test').hidden ? T.test : T.done); $('#txt').placeholder = pick(T.ph); $('#send').textContent = pick(T.send);
+  $('#obCap').textContent = pick(T.ob); $$('[data-ob]').forEach(b => b.textContent = b.dataset.ob + ' ' + pick(T.m));
+  $$('[data-edge]').forEach(b => b.textContent = pick(T.edge) + ' ' + b.dataset.edge + ' ' + pick(T.m));
+  $('#clear').textContent = pick(T.clear); $('#reset').textContent = pick(T.reset); $('#lang').textContent = zh() ? '中 / EN' : 'EN / 中';
+  $('#noteT').textContent = pick(PV ? T.notePv : T.note); $('#logl').textContent = pick(T.logl); $('#logl').hidden = !!PV;
+  $('#txt').setAttribute('aria-label', pick(L.txt));
+  document.documentElement.lang = zh() ? 'zh-CN' : 'en';
+  paintSwitches(); paintTalk(); if (cur) render(cur);
+}
+function add(e, old){
+  if (e.who === 'system'){
+    if (e.kind === 'reset'){ if (session && session !== e.text){ log.textContent = ''; liveEl = null; lastJuno = null; pending = null; uiNote(pick(T.didReset)); } session = e.text; return; }
+    if (e.kind === 'frame'){                                // a picture Juno took: shown small, and named when touched
+      const d = el('div', 's pic'), im = new Image(); im.alt = pick(T.pic); d.dataset.say = pick(T.pic); d.dataset.lang = lang;
+      im.onload = scroll; im.onerror = () => d.remove(); im.src = e.frame_url || '/api/frame?id=' + e.frame; d.append(im); log.append(d);
+    } else { const d = el('div', 's' + (e.kind === 'blocked' ? ' warn' : ''), e.kind === 'blocked' ? pick(T.safety) + e.text : e.text); d.dataset.lang = 'en'; log.append(d); }
+  } else if (e.who === 'user'){ const d = el('div', 'u', e.text); d.dataset.lang = e.lang === 'zh' ? 'zh' : 'en'; log.append(d);
+  } else if (e.who === 'juno'){
+    const d = el('div', 'j'); d.dataset.lang = e.lang === 'zh' ? 'zh' : 'en'; d.dataset.text = e.text || '';
+    d.append(el('p', e.text ? '' : 'quiet', e.text || pick(T.quiet)));
+    const m = el('div', 'meta');
+    if (e.action && e.action !== 'none' && ACT[e.action]) m.append(el('i', 'a-' + ACT[e.action][0], pick(ACT[e.action][1])));
+    if (e.override) m.append(el('i', 'a-over', pick(T.yourCall)));
+    m.append(el('span', '', e.src && e.src.startsWith('fallback') ? pick(T.fixed) : ((e.ms || 0)/1000).toFixed(1) + ' s'));
+    d.append(m); log.append(d);
+    if (e.text){ lastJuno = {text: e.text, lang: d.dataset.lang}; if (!old) speak(e.text, d.dataset.lang, false, e.id); }
+  }
+  if (liveEl) log.append(liveEl);                      // what is being said right now stays at the bottom
+  scroll();
+}
+function render(s){
+  cur = s; lim = s.limits || lim;
+  const k = wordKey(s);
+  $('#word').textContent = pick(W[k]); $('#dot').style.background = C[k]; $('#sub').textContent = subText(s); $('#paceT').textContent = s.pace ? pick(T.pace) + s.pace + '/' + s.paces : '';
+  $('#zh').style.width = (lim.hold_m/lim.clear_m*100) + '%'; $('#zx').style.width = (lim.hard_m/lim.clear_m*100) + '%';
+  const ob = $('#ob');
+  if (s.front_m != null && s.front_m <= lim.clear_m){ ob.style.display = 'block'; ob.style.left = (s.front_m/lim.clear_m*100) + '%'; ob.className = 'ob' + (s.front_kind === 'drop_edge' ? ' edge' : ''); }
+  else ob.style.display = 'none';
+  if (s.sensor !== sensorOn){ sensorOn = s.sensor; paintSwitches(); }
+  if ((s.camera || 'none') !== cam){ cam = s.camera || 'none'; paintSwitches(); paintTalk(); }
+  if (prevKey && k !== prevKey && unlocked && !recOn){     // the safety layer just stopped Juno: say so at once, before the sentence arrives
+    if (k === 'hard'){ tones([[220, 130], [220, 130]]); buzz([120, 60, 120]); } else if (k === 'hold'){ beep(330, 160); buzz(120); } }
+  prevKey = k;
+}
+let pollT = 0, polling = false;
+function pollSoon(){ if (!polling){ clearTimeout(pollT); poll(); } }
+async function poll(){
+  if (polling) return; polling = true; clearTimeout(pollT);
+  try {
+    const r = await fetch('/api/state?since=' + last, {cache: 'no-store'}); const d = await r.json();
+    let evs = d.events; if (first){ const i = evs.map(e => e.kind).lastIndexOf('reset'); if (i > 0) evs = evs.slice(i); }      // on opening the page, only the current session is shown
+    render(d.state); for (const e of evs) add(e, first && (Date.now()/1000 - e.t > 6)); last = d.last; first = false;
+    if (d.state.debug && !dbg){ dbg = true; hello(); paintTalk(); }
+    if (!!(d.state.ears && d.state.ears.ok) === $('#earsW').hidden) paintSwitches(); earsMaybe();
+    $('#conn').className = 'conn on'; $('#connT').textContent = d.state.model;
+    if (online === false) uiNote(pick(T.back)); online = true;
+  } catch (e) { $('#conn').className = 'conn'; $('#connT').textContent = 'offline'; if (online === true) uiNote(pick(T.lost)); if (online !== null) online = false; }
+  polling = false; pollT = setTimeout(poll, 400);
+}
+async function post(path, body){ try { await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})}); } catch (e) {} }
+function say(text, via){ text = (text || '').trim(); if (!text) return; stopSent = isStopText(text) ? Date.now() : 0; if (via !== 'chip') hush(); note('say', {text: text.slice(0, 120), via: via || 'text'}); post('/api/say', {text, via: via || 'text'}); }
+
+// ---- voice in: hold the big button and talk, or tap it and talk ----
+// Three ways to hear the user, tried in this order: the Claude app's dictation (preview only), the browser's own speech recognition (needs https), none.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let dict = null, vs = null, liveEl = null, holdP = null, holdEnded = 0, holdOK = !GENTLE;      // iPhone (iOS 27): letting go of a hold would cut the session short, so the button is tap only
+let wk = null, wkT = 0, wkFails = 0, wkDead = false, wkTold = 0, heard = null, stopSent = 0;     // wake word: the open microphone stream, and what it heard last
+let voiceIn = (SR && window.isSecureContext && !window.claude) ? 'browser' : 'none';
+const canHold = () => voiceIn !== 'pi' && (holdOK || !!wk);
+try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('dictation').then(d => { if (!d) return; dict = d; voiceIn = 'claude';
+  d.onPartial(e => { const t = (e && e.text) || ''; if (wk) wkPartial(t); else if (vs){ vs.interim = t; vs.last = Date.now(); liveBubble(); } });
+  d.onFinal(e => { const t = (e && e.text) || ''; if (wk) wkFinal(t); else if (vs){ vs.finals += t; vs.interim = ''; vs.last = Date.now(); liveBubble(); } });
+  d.onState(e => { if (!e || e.state !== 'idle') return;                                              // ended from outside: the app's own Stop, a hidden view, or a failed start
+    if (wk){ wakeEnd(wk, e.reason || ''); return; }
+    if (!vs || vs.stopping) return;
+    if (e.reason && !['stopped', 'viewer_stopped', 'hidden', 'time_limit'].includes(e.reason)){ vs.err = e.reason; vs.discard = true; } listenDone(); });
+  paintTalk(); }, () => {}); } catch (e) {}
+function liveBubble(){ if (!vs) return; const t = (vs.finals + ' ' + vs.interim).trim(); if (!liveEl){ liveEl = el('div', 'u live'); liveEl.dataset.lang = lang; } liveEl.textContent = t || '…'; log.append(liveEl); scroll(); }
+let warmT = 0;
+function warm(){ const now = Date.now(); if (now - warmT > 15000){ warmT = now; post('/api/warm'); } }     // the user starts to speak: the Pi opens its line to the language model before the words arrive
+function cue(then){                                    // Juno's short answer ("Yes?") before she listens. then: called once it has been said
+  let done = false; const go = () => { if (done) return; done = true; then(); };
+  if (!canSpeak){ go(); return; }
+  utter(pick(T.yes), lang, 1.15, 1, null, go); setTimeout(go, 1800);
+}
+function uncue(s, t){                                  // an open microphone may hear Juno's own "Yes?": taken off the front of what follows it
+  if (!s.cue || !(s.cueHit || Date.now() - s.cueT < 3000) || !norm(t).startsWith(s.cue)) return t;
+  s.cueHit = true; let k = 0, i = 0; for (; i < t.length && k < s.cue.length; i++) if (norm(t[i])) k++; return t.slice(i).replace(/^[\s,.!?，。！？、]+/, '');
+}
+function listenStart(mode, how){                       // how: 'name' when the wake word opened it. Then Juno answers "Yes?" in place of the two tones
+  if (vs || voiceIn === 'none') return false;
+  if (wakeOn && !wk) wakeStart();                        // the wake word stream had closed: this press opens it again
+  const borrow = !!wk;                                   // the microphone is already open for the wake word, so this press listens on that same stream
+  const gentle = GENTLE && !borrow && voiceIn === 'browser';
+  const cut = cutIn(); if (cut && !pending) pending = cut;       // Juno was mid-sentence: she finishes after the user has spoken
+  disarm(); recOn = true; const s = vs = {mode, finals: '', interim: '', last: Date.now(), t0: Date.now(), stopping: false, discard: false, err: '', borrow, gentle, open: 0, got: 0, cue: '', cueT: 0, cueHit: false};
+  if (how === 'name' && voice && canSpeak && unlocked){ s.cue = norm(pick(T.yes)); s.cueT = Date.now(); utter(pick(T.yes), lang, 1.15, 1); }
+  else if (!gentle) tones([[660, 70], [990, 90]]);
+  buzz(30); paintTalk(); liveBubble(); warm(); note('listen', {ev: 'start', mode, borrow, gentle, how: how || ''});
+  const failed = code => { if (vs !== s) return; s.err = code || 'error'; s.discard = true; listenDone(); };
+  if (borrow) wk.interim = '';
+  else if (voiceIn === 'claude'){
+    let p; try { p = dict.start({language: zh() ? 'zh' : 'en'}); } catch (x) { failed('error'); return false; }
+    if (p && p.catch) p.catch(e => failed(e && e.code));
+  } else if (gentle) cue(() => { if (vs === s && !s.stopping && !openRec(s)) failed('error'); });      // iPhone: the answer first, the microphone right after it
+  else if (!openRec(s)){ failed('error'); return false; }
+  s.timer = setInterval(() => {                        // tap mode ends after a pause; nothing runs longer than 30 s
+    if (vs !== s || s.stopping) return; const now = Date.now(), quiet = now - s.last, text = (s.finals + ' ' + s.interim).trim();
+    if (s.gentle){                                       // iPhone: the session is left to end by itself; the page only stops waiting for it
+      if (text ? quiet > 1000 : s.open ? now - s.open > 9000 : now - s.t0 > 8000){ if (!text) s.err = s.open ? 'deaf' : 'no_start'; listenDone(); }
+      return; }
+    if (text && isStopText(text) && quiet > 300){ if (s.borrow) listenDone(); else listenStop(); return; }      // "stop" does not wait for the pause
+    if (now - s.t0 > 30000 || (s.mode === 'tap' && quiet > (text ? 1200 : 8000))) listenStop();
+  }, 100);
+  return true;
+}
+function openRec(s){                                   // the browser's own recognizer, for one press of the talk button
+  let r; try { r = s.rec = new SR(); } catch (x) { return false; }
+  r.lang = zh() ? 'zh-CN' : 'en-US'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = s.mode === 'hold' && !s.gentle;
+  r.onstart = () => { if (s.open) return; s.open = s.last = Date.now(); if (s.gentle && vs === s){ beep(990, 60); paintTalk(); } };      // iPhone: a tick when the microphone is really open
+  r.onresult = ev => { if (vs !== s) return; let f = '', i = ''; for (let k = 0; k < ev.results.length; k++){ const x = ev.results[k]; if (x.isFinal) f += x[0].transcript; else i += x[0].transcript; } s.finals = f; s.interim = i; s.last = Date.now(); s.got++; liveBubble(); };
+  r.onerror = ev => { if (vs === s && ev && ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') s.err = ev.error; };
+  r.onend = () => { if (vs === s) listenDone(); };
+  watch(r, 'talk');
+  try { r.start(); return true; } catch (x) { return false; }
+}
+function listenStop(discard){
+  if (!vs || vs.stopping) return; const s = vs, fin = () => { if (vs === s) listenDone(); }; s.stopping = true; if (discard) s.discard = true;
+  if (s.borrow){                                         // the stream stays open for the wake word: only give the last words a moment to arrive
+    const t0 = Date.now(), settle = () => { if (vs !== s) return; const now = Date.now();
+      if (s.discard || now - t0 > 1500 || (norm(s.interim) ? now - s.last > 600 : norm(s.finals) ? now - t0 >= 250 : now - t0 > 700)) listenDone(); else setTimeout(settle, 80); };
+    settle(); return; }
+  if (s.gentle){ if (s.discard || norm(s.finals + s.interim)) fin(); else setTimeout(fin, 1500); return; }      // iPhone: the session is never cut. Take what was heard, or give the first words a moment
+  if (voiceIn === 'claude'){ let p; try { p = dict.stop(); } catch (x) {} if (p && p.then) p.then(fin, fin); else fin(); }
+  else { try { s.rec.stop(); } catch (x) { fin(); } }
+  setTimeout(fin, 2500);                                 // never hang if the recognizer does not answer
+}
+function listenDone(){
+  if (!vs) return; const s = vs; vs = null; clearInterval(s.timer); recOn = false;
+  if (wk){ if (s.borrow && wk.raw && (norm(s.interim) || s.discard)) wk.used = wk.raw; wk.interim = ''; }      // words already used (or dropped) are not a new phrase when their ending arrives late
+  paintTalk();
+  if (liveEl){ liveEl.remove(); liveEl = null; }
+  const text = (s.finals + ' ' + s.interim).replace(/\s+/g, ' ').trim();
+  note('listen', {ev: 'done', text: text.slice(0, 120), err: s.err, discard: s.discard, got: s.got, open: s.open ? s.open - s.t0 : -1, took: Date.now() - s.t0});
+  if (text && !s.discard){ tones([[990, 70], [660, 90]]); say(text, 'voice'); }
+  else if (s.err === 'no_gesture'){ holdOK = false; paintTalk(); uiSay(pick(T.tapInstead)); }                                   // this view only lets a tap open the microphone
+  else if (s.err === 'not_granted' || s.err === 'unavailable'){ voiceIn = 'none'; paintTalk(); beep(300, 180); uiSay(pick(T.noMic)); }     // the viewer said no, or it is not offered: stop offering it
+  else if (s.err === 'not-allowed' || s.err === 'service-not-allowed'){ beep(300, 180); uiSay(pick(T.noMic)); }
+  else if (s.err === 'deaf' || s.err === 'no_start'){ beep(300, 180); uiSay(pick(T.micDeaf)); }                                 // iPhone: the microphone opened and gave nothing
+  else if (!s.discard){ beep(300, 180); if (Date.now() - s.t0 > 1200) uiSay(pick(T.noHeard)); }                                 // listened and heard nothing
+  else if (s.err && s.err !== 'stopped' && s.err !== 'dismissed') beep(300, 180);                                             // could not start for another reason
+  if (pending && !recOn){ const p = pending; pending = null; speak(p.text, p.lang); }
+  if (wakeOn && !wk && voiceIn === 'browser'){ clearTimeout(wkT); wkT = setTimeout(wakeStart, 300); }
+}
+
+// ---- wake word: the microphone stays open, and only a phrase that starts with the dog's name is used. A plain "stop" needs no name. ----
+// The name the way speech recognizers tend to write it ("Bruno", "Juneau", "you know"). After a greeting ("hey", "ok") a looser match is safe.
+const HEY = /^(?:hey|hi|hello|ok|okay|嘿|喂|嗨|你好|哈喽)(?![a-z])[\s,.!?，。！？、]*/i;
+const NAME = /^(?!gonna\b)(?:juneau|junot|june\s?oh?|ju\s?no|(?:br|dr|tr)?[jgyh]?[uo]{1,2}n{1,2}[oa]h?|朱诺|朱諾|茱诺|珠诺|祖诺|猪诺|诸诺|朱洛|九诺|居诺|布鲁诺)(?:['’]s)?(?![a-z])[\s,.!?:;，。！？：；、]*/i;
+const NAME_HEY = /^(?:(?:do\s)?you\s?know|you\s?no|june|junior|gino|geno|dino|judo|hugo|jude|julio)(?![a-z])[\s,.!?:;，。！？：；、]*/i;
+function wakeRest(text){                               // what follows the name; '' for the name alone; null when the phrase does not start with the name
+  let t = String(text || '').replace(/^[\s,.!?，。！？、]+/, ''); const hey = HEY.exec(t); if (hey) t = t.slice(hey[0].length);
+  const m = NAME.exec(t) || (hey ? NAME_HEY.exec(t) : null); return m ? t.slice(m[0].length).trim() : null;
+}
+// a whole short request: no need to wait and see whether more words follow
+const QUICK = new Set(['go', 'letsgo', 'goon', 'faster', 'slower', 'look', 'left', 'right', 'turnleft', 'turnright', 'whatsahead', 'whatisahead', '走', '走吧', '出发', '快一点', '慢一点', '左转', '右转', '向左转', '向右转', '看一下', '前面有什么']);
+const talking = () => { const now = Date.now(); return backs.some(h => h.on && now - h.t < h.est); };          // is the page itself speaking right now?
+function echo(n){ const now = Date.now(); return n.length >= 8 && backs.some(h => now - h.t < (h.on ? h.est : 0) + 6000 && h.n.includes(n)); }   // a longer phrase that only repeats what the page just said
+function after(raw, used){                             // raw with the already-used words taken off its front; null when it does not start with them
+  const a = norm(used), b = norm(raw); if (!a || !b.startsWith(a)) return null; let k = 0, i = 0; for (; i < raw.length && k < a.length; i++) if (norm(raw[i])) k++; return raw.slice(i);
+}
+function wakeStart(){
+  clearTimeout(wkT);
+  if (wk || !wakeOn || wkDead || GENTLE || voiceIn === 'none' || voiceIn === 'pi' || (vs && !vs.borrow) || document.visibilityState === 'hidden') return false;
+  const me = wk = {t0: Date.now(), done: 0, raw: '', interim: '', used: '', last: Date.now(), pEcho: false, err: '', rec: null, tick: 0};
+  if (voiceIn === 'claude'){
+    let p; try { p = dict.start({language: zh() ? 'zh' : 'en'}); } catch (x) { wakeEnd(me, 'error'); return false; }
+    if (p && p.catch) p.catch(e => wakeEnd(me, (e && e.code) || 'error'));
+  } else {
+    const r = me.rec = new SR(); r.lang = zh() ? 'zh-CN' : 'en-US'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = true;
+    r.onresult = ev => { if (wk !== me) return; let i = '';
+      for (let k = ev.resultIndex || 0; k < ev.results.length; k++){ const x = ev.results[k], t = x[0].transcript; if (!x.isFinal) i += t; else if (k >= me.done){ me.done = k + 1; wkFinal(t); } }
+      if (wk === me) wkPartial(i); };
+    r.onerror = ev => { me.err = (ev && ev.error) || 'error'; };
+    r.onend = () => wakeEnd(me, me.err);
+    watch(r, 'wake');
+    try { r.start(); } catch (x) { wakeEnd(me, 'error'); return false; }
+  }
+  if (wk !== me) return false;
+  me.tick = setInterval(() => {                        // use the words once they have stopped changing: at once for a stop, soon for a whole short request
+    if (wk !== me || !norm(me.interim) || (vs && vs.borrow)) return;
+    const t = me.interim, quiet = Date.now() - me.last, stop = isStopText(t), rest = stop ? null : wakeRest(t);
+    if (quiet < (stop ? 300 : rest != null && QUICK.has(norm(rest)) ? 550 : 1000)) return;
+    const e = me.pEcho; me.used = me.raw; me.interim = ''; wakePhrase(t, e); }, 100);
+  note('wake', {ev: 'start', vin: voiceIn}); paintTalk(); return true;
+}
+function wakeEnd(me, why){                               // the stream closed. The page opens the browser's recognizer again by itself; Claude's dictation needs a new touch
+  if (wk !== me) return; wk = null; clearInterval(me.tick);
+  const denied = ['not-allowed', 'service-not-allowed', 'audio-capture', 'not_granted', 'unavailable'].includes(why), busy = !!(vs && vs.borrow);
+  if (busy){ vs.borrow = false; vs.discard = true; vs.err = why === 'no_gesture' ? why : ''; listenDone(); }                   // someone was talking on this stream
+  clearTimeout(wkT); const quick = Date.now() - me.t0 < 1500; wkFails = quick ? wkFails + 1 : 0;
+  note('wake', {ev: 'end', why: String(why || ''), lived: Date.now() - me.t0, fails: wkFails});
+  if (denied){ wkDead = true; wakeOn = false; keepSettings(); paintSwitches(); if (why === 'not_granted' || why === 'unavailable') voiceIn = 'none'; beep(300, 180); uiNote(pick(T.noMic)); }   // no microphone: the switch goes back to off
+  else if (wakeOn && voiceIn === 'browser' && wkFails < 4) wkT = setTimeout(wakeStart, quick ? 900 : 150);
+  else if (wakeOn && !busy && why !== 'no_gesture' && Date.now() - wkTold > 20000){ wkTold = Date.now(); beep(300, 180); uiNote(pick(T.wakeLost)); }
+  paintTalk();
+}
+function wakeStop(){
+  clearTimeout(wkT); const me = wk; if (!me) return; wk = null; clearInterval(me.tick);
+  if (vs && vs.borrow){ vs.discard = true; listenDone(); clearTimeout(wkT); }
+  if (voiceIn === 'claude'){ try { const p = dict.stop(); if (p && p.catch) p.catch(() => {}); } catch (x) {} } else { try { me.rec.abort(); } catch (x) {} }
+  note('wake', {ev: 'stop'}); paintTalk();
+}
+function wakeRevive(){ if (wakeOn && !wk && !vs && !wkDead && voiceIn !== 'none') wakeStart(); }                             // any touch opens a closed stream again
+function wkPartial(t){                                   // words still being heard on the open stream
+  const me = wk; if (!me) return; const now = Date.now(); me.raw = t;
+  if (me.used){ const r = after(t, me.used); if (r != null) t = r; else if (norm(t)) me.used = ''; }
+  if (vs && vs.borrow){ t = uncue(vs, t); if (t !== vs.interim){ vs.interim = t; vs.last = now; liveBubble(); } me.interim = ''; return; }
+  if (!norm(t)){ me.interim = ''; return; }
+  if (!me.interim){ me.pEcho = talking() || now - spEnd < 400; warm(); }       // a new phrase begins: was the page itself talking just then?
+  if (t !== me.interim){ me.interim = t; me.last = now; }
+}
+function wkFinal(t){                                     // a finished phrase on the open stream
+  const me = wk; if (!me) return; const now = Date.now(), viaPage = me.interim ? me.pEcho : (talking() || now - spEnd < 1200);
+  me.interim = ''; me.raw = ''; me.last = now; wkFails = 0;
+  if (me.used){ const r = after(t, me.used); me.used = ''; if (r != null) t = r; }
+  if (!norm(t)) return;
+  if (vs && vs.borrow){
+    if (!norm(vs.finals)) t = uncue(vs, t);
+    if (!norm(t)){ vs.interim = ''; return; }
+    if (isStopText(t)){ vs.finals = t; vs.interim = ''; vs.discard = false; listenDone(); return; }             // "stop" does not wait for the pause
+    vs.finals += (vs.finals && !/\s$/.test(vs.finals) && !/^\s/.test(t) ? ' ' : '') + t; vs.interim = ''; vs.last = now; liveBubble(); if (vs.stopping) listenDone(); return;
+  }
+  wakePhrase(t, viaPage);
+}
+function wakePhrase(raw, viaPage){
+  const text = String(raw || '').replace(/\s+/g, ' ').trim(); if (!norm(text)) return;
+  if (isStopText(text)){ const dup = Date.now() - stopSent < 3000; noteHeard(text, !dup, dup ? 'stop again' : 'stop'); if (!dup) wkSend(text); return; }   // a stop needs no name and is never taken for an echo
+  const echoed = viaPage || echo(norm(text)), rest = echoed ? null : wakeRest(text);
+  if (rest == null){ noteHeard(text, false, echoed ? 'page speaking' : 'no name'); return; }
+  noteHeard(text, true, 'name');
+  if (norm(rest)) wkSend(rest); else listenStart('tap', 'name');           // only the name: Juno answers "Yes?" and takes the next words as the request
+}
+function wkSend(text){ tones([[990, 70], [660, 90]]); warm(); say(text, 'voice'); }
+function noteHeard(text, used, why){
+  heard = {text: text.length > 60 ? text.slice(0, 60) + '…' : text, used, t: Date.now()}; note('heard', {text: text.slice(0, 120), used, why: why || ''});
+  paintTalk(); if (!used) setTimeout(paintTalk, 4200);
+}
+// ---- the Pi's ears and voice (v0.6) ----
+// When the Pi has its own speech programs (ears.py), it does the listening and the speaking. This page then only passes the microphone's sound on
+// and plays the sound the Pi makes. The phone's own speech recognition and voices are not used: on iPhones they get in each other's way.
+let ear = null, earBusy = false, earT = 0, earsLost = false, micMod = null;
+const earsHave = () => !PV && !!(cur && cur.ears && cur.ears.ok);
+const earsCan = () => earsHave() && window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && !!(window.AudioContext || window.webkitAudioContext);
+const piVoice = () => voiceIn === 'pi' && !!ac && !!(cur && cur.ears && cur.ears.tts);
+const earAwake = () => voiceIn === 'pi' && !!ear && !!ear.st && ear.st.state === 'awake';
+function earsMaybe(){ if (!ear && !earBusy && earsWant && !earsLost && unlocked && earsCan() && document.visibilityState === 'visible' && Date.now() >= earT) earsStart(); }
+async function earsStart(){
+  earBusy = true;
+  const me = {sid: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4), seq: 0, q: [], busy: false, st: null, cue: null, cut: null, sent: null, hn: 0, tapped: 0, fails: 0};
+  try {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (x) {}      // iPhone: one audio session for the microphone and the voice
+    me.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}});
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') await ac.resume();
+    me.src = ac.createMediaStreamSource(me.stream);
+    try {
+      if (!micMod) micMod = ac.audioWorklet.addModule('/mic.js'); await micMod;
+      me.node = new AudioWorkletNode(ac, 'juno-mic', {numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit'});
+      me.node.port.onmessage = e => earChunk(me, new Int16Array(e.data));
+      const mute = ac.createGain(); mute.gain.value = 0; me.src.connect(me.node); me.node.connect(mute); mute.connect(ac.destination);      // joined to the output (silently): some browsers only run what leads there
+    } catch (x) { micMod = null; earOldWay(me); }
+  } catch (x) { earBusy = false; earsFail(me, x); return; }
+  earBusy = false;
+  if (vs) listenStop(true); if (wk) wakeStop();
+  ear = me; voiceIn = 'pi'; heard = null; note('ears', {ev: 'start', rate: ac.sampleRate, worklet: !!(me.node && me.node.port)});
+  for (const t of me.stream.getAudioTracks()) t.onended = () => { if (ear === me){ earsStop('ended'); earT = Date.now() + 1000; setTimeout(earsMaybe, 1100); } };
+  paintSwitches(); paintTalk(); if (piVoice()) vFetch({text: pick(T.yes), l: lang}).catch(() => {});      // have "Yes?" ready
+}
+function earOldWay(me){                                // a browser without audio worklets: the older way, on the page's own thread. Same sums as web/mic.js
+  const node = me.node = ac.createScriptProcessor(4096, 1, 1), mute = ac.createGain(); mute.gain.value = 0; let acc = 0, sum = 0, cnt = 0, v0 = 0, out = new Int16Array(1600), n = 0;
+  node.onaudioprocess = e => { const ch = e.inputBuffer.getChannelData(0), sr = ac.sampleRate;
+    for (let i = 0; i < ch.length; i++){ sum += ch[i]; cnt++; acc += 16000;
+      while (acc >= sr){ acc -= sr; if (cnt){ v0 = sum/cnt; sum = 0; cnt = 0; } const v = Math.max(-1, Math.min(1, v0)); out[n++] = v < 0 ? v*32768 : v*32767; if (n === out.length){ earChunk(me, out); out = new Int16Array(1600); n = 0; } } } };
+  me.src.connect(node); node.connect(mute); mute.connect(ac.destination);
+}
+function earsFail(me, x){
+  try { if (me.stream) me.stream.getTracks().forEach(t => t.stop()); } catch (y) {}
+  const name = String((x && x.name) || x || '').slice(0, 60); note('ears', {ev: 'fail', err: name});
+  if (name === 'NotAllowedError' || name === 'SecurityError'){ earsLost = true; beep(300, 180); uiNote(pick(T.noMic)); } else earT = Date.now() + 5000;      // not allowed: back to the phone's own listening
+  paintSwitches(); paintTalk();
+}
+function earsStop(why){
+  const me = ear; if (!me) return; ear = null;
+  try { me.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); } catch (x) {} try { me.src.disconnect(); } catch (x) {}
+  try { me.node.disconnect(); if (me.node.port) me.node.port.onmessage = null; else me.node.onaudioprocess = null; } catch (x) {}
+  voiceIn = SR && window.isSecureContext && !window.claude ? 'browser' : 'none'; heard = null; if (liveEl && !vs){ liveEl.remove(); liveEl = null; }
+  note('ears', {ev: 'stop', why}); if (why === 'other'){ earsLost = true; uiNote(pick(T.earsOther)); } else if (why === 'off') earT = Date.now() + 5000;
+  paintSwitches(); paintTalk();
+}
+function earChunk(me, a){ if (ear !== me) return; me.q.push(a); if (me.q.length > 40) me.q.splice(0, me.q.length - 20); earSend(me); }      // the Pi cannot be reached: keep only the last two seconds
+async function earSend(me){                            // one piece at a time, in order
+  if (me.busy || !me.q.length || ear !== me) return; me.busy = true;
+  const parts = me.q.splice(0, me.q.length); let n = 0; for (const p of parts) n += p.length; const all = new Int16Array(n); n = 0; for (const p of parts){ all.set(p, n); n += p.length; }
+  try {
+    const r = await fetch('/api/audio?sid=' + me.sid + '&seq=' + (++me.seq) + '&p=' + (vNow || talking() ? 1 : 0), {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: all.buffer, cache: 'no-store'});
+    const d = await r.json(); me.fails = 0; if (ear === me && d && d.ear) earState(me, d.ear);
+  } catch (x) { me.fails++; }
+  me.busy = false; if (me.q.length && ear === me) earSend(me);
+}
+function earState(me, s){                              // what the Pi's ears report with every piece of sound
+  if (s.state === 'off'){ earsStop(s.why === 'other' ? 'other' : 'off'); return; }
+  const was = me.st; me.st = s;
+  if (me.cue != null && s.cue > me.cue){ tones([[660, 70], [990, 90]]); utter(pick(T.yes), lang, 1, 1); }          // only the name, or the Talk button: Juno answers and listens
+  if (me.cut != null && s.cut > me.cut) hush();                                                                  // the user spoke over Juno: she stops talking
+  if (me.sent != null && s.sent > me.sent){ tones([[990, 70], [660, 90]]); warm(); }
+  me.cue = s.cue; me.cut = s.cut; me.sent = s.sent;
+  if (s.heard && s.heard.n !== me.hn){ me.hn = s.heard.n; if (was) noteHeard(s.heard.text, s.heard.used, s.heard.why); }
+  if (s.last > last) pollSoon();                                                                                 // something new in the conversation: fetch it now
+  const t = s.partial || (s.state === 'awake' ? '…' : '');
+  if (t){ if (!liveEl){ liveEl = el('div', 'u live'); liveEl.dataset.lang = lang; } if (liveEl.textContent !== t || !liveEl.isConnected){ liveEl.textContent = t; log.append(liveEl); scroll(); } }
+  else if (liveEl && !vs){ liveEl.remove(); liveEl = null; }
+  if (!was || was.state !== s.state) paintTalk();
+}
+async function earPoke(body){
+  const me = ear; if (!me) return;
+  try { const r = await fetch('/api/ear', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(Object.assign({sid: me.sid}, body))}); const d = await r.json(); if (ear === me && d && d.ear && !body.said) earState(me, d.ear); } catch (x) {}
+}
+function earTap(){                                     // the Talk button while the Pi listens: it takes the next phrase without the name. A second tap finishes the phrase
+  if (!ear) return; const open = earAwake() || (Date.now() - ear.tapped < 8000 && !!ear.st && ear.st.state === 'hearing');
+  ear.tapped = open ? 0 : Date.now(); cutIn(); note('ears', {ev: open ? 'finish' : 'tap'}); earPoke(open ? {flush: true} : {awake: true});
+}
+
+// ---- the Pi's voice: a line is made into sound on the Pi and played here ----
+const vq = [], vBuf = new Map(); let vNow = null;
+function vFetch(it){                                   // the sound of one line: by its number for Juno's lines, by its words for the page's own (those are kept)
+  const key = it.l + '|' + it.text; if (!it.id && vBuf.has(key)) return vBuf.get(key);
+  const p = (it.id ? fetch('/api/voice?id=' + it.id) : fetch('/api/tts', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: it.text, lang: it.l})}))
+    .then(r => { if (!r.ok) throw new Error('no voice'); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)));
+  if (!it.id){ vBuf.set(key, p); if (vBuf.size > 150) vBuf.delete(vBuf.keys().next().value); p.catch(() => vBuf.delete(key)); }
+  return p;
+}
+function piUtter(text, l, rate, pitch, line, after, id){
+  const h = {n: norm(text), t: Date.now(), on: true, est: 3000 + text.length*(l === 'zh' ? 300 : 85)}; if (h.n){ backs.push(h); if (backs.length > 12) backs.shift(); }
+  if (line){ line.t0 = h.t; line.est = 3000 + text.length*(l === 'zh' ? 420 : 110); said.push(line); }
+  const it = {text, l, rate, pitch, line, after, id, h, dead: false, src: null}; it.buf = vFetch(it); it.buf.catch(() => {}); vq.push(it); vPump();
+}
+function vEnd(it){                                     // a line has been said (or could not be)
+  it.h.on = false; it.h.t = spEnd = Date.now(); if (it.line){ const i = said.indexOf(it.line); if (i >= 0) said.splice(i, 1); }
+  note('tts', {ev: 'end', pi: true, text: it.text.slice(0, 40)}); if (vNow === it) vNow = null; if (it.after){ const f = it.after; it.after = null; f(); } vPump();
+}
+async function vPump(){
+  if (vNow || !vq.length) return; const it = vNow = vq.shift(); let buf = null; try { buf = await it.buf; } catch (x) {}
+  if (it.dead || vNow !== it) return;                    // hushed while its sound was on the way
+  if (!buf){ it.h.on = false; if (it.line){ const i = said.indexOf(it.line); if (i >= 0) said.splice(i, 1); } vNow = null; utter(it.text, it.l, it.rate, it.pitch, it.line, it.after, it.id, true); vPump(); return; }   // the Pi gave no sound: the phone's own voice says it
+  try {
+    const src = it.src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = it.rate > 1.1 ? 1.12 : 1;      // the page's own voice (reading buttons) is a little faster and higher than Juno's
+    src.connect(ac.destination); src.onended = () => { if (!it.dead) vEnd(it); };
+    it.h.t = Date.now(); it.h.est = buf.duration*1000/src.playbackRate.value + 500; if (it.line){ it.line.t0 = it.h.t; it.line.est = it.h.est; }
+    if (ac.state === 'suspended') ac.resume(); src.start(); note('tts', {ev: 'start', pi: true, text: it.text.slice(0, 40)});
+    if (!it.id) earPoke({said: it.text});               // the Pi is told what the page is saying from its own store, in case its ears hear it back
+  } catch (x) { vEnd(it); }
+}
+function vHush(){ for (const it of vq){ it.dead = true; it.h.on = false; } vq.length = 0; const it = vNow; if (it){ vNow = null; it.dead = true; it.h.on = false; spEnd = Date.now(); try { if (it.src) it.src.stop(); } catch (x) {} } }
+const talk = $('#talk');
+talk.addEventListener('pointerdown', e => {            // hold: start listening after a moment, so a plain tap can still read the name
+  if (e.button || vs || voiceIn === 'none' || !canHold()) return;
+  if (holdP) clearTimeout(holdP.timer);
+  holdP = {started: false, timer: setTimeout(() => { if (!holdP) return; holdP.started = listenStart('hold'); }, 350)};
+});
+function holdEnd(){ if (!holdP) return; clearTimeout(holdP.timer); const h = holdP; holdP = null; if (h.started){ holdEnded = Date.now(); listenStop(); } }
+window.addEventListener('pointerup', holdEnd); window.addEventListener('pointercancel', holdEnd);
+talk.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && holdP && !holdP.started) holdEnd(); });
+talk.addEventListener('contextmenu', e => e.preventDefault());
+talk.onclick = () => { if (voiceIn === 'pi'){ earTap(); return; } if (vs){ listenStop(); return; } if (voiceIn === 'none'){ uiSay(pick(L.talkOff)); return; } listenStart('tap'); };   // second tap, keyboard or screen reader
+
+// ---- what the controls do ----
+function command(b){ if (vs) listenStop(true); say(b.dataset.say, 'chip'); }       // a button wins over whatever was being said into the microphone
+$('#send').onclick = () => { say($('#txt').value); $('#txt').value = ''; };
+$('#txt').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); say($('#txt').value); $('#txt').value = ''; } });
+$('#txt').addEventListener('focus', () => uiSay(labelOf($('#txt'))));
+['#cGo', '#cStop', '#cOver', '#cSlow', '#cFast'].forEach(q => $(q).onclick = () => command($(q)));
+$('#cRep').onclick = () => { if (vs) listenStop(true); if (lastJuno){ hush(); const keepRec = recOn; recOn = false; speak(lastJuno.text, lastJuno.lang, true); recOn = keepRec; } else uiSay(pick(T.noLine)); };
+$('#testBtn').onclick = () => { $('#test').hidden = !$('#test').hidden; paint(); scroll(); uiSay(labelOf($('#testBtn'))); };
+$$('[data-ob]').forEach(b => b.onclick = () => post('/api/world', {front_m: +b.dataset.ob}));
+$$('[data-edge]').forEach(b => b.onclick = () => post('/api/world', {front_m: +b.dataset.edge, kind: 'drop_edge'}));
+$('#clear').onclick = () => post('/api/world', {clear: true});
+// ---- look: Juno takes a picture and describes it. In the test controls a chosen photo stands in for the camera ----
+$('#cLook').onclick = () => { if (vs) listenStop(true); hush(); post('/api/look', {lang, text: pick(T.lookSay)}); };
+$('#camT').onclick = () => { if (cam === 'test picture') post('/api/camera', {clear: true}); else $('#camFile').click(); };
+async function toJpeg(file){                           // any photo -> a JPEG no larger than 1024 px, as base64
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, 1024/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth*k)); c.height = Math.max(1, Math.round(im.naturalHeight*k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .8).split(',')[1] || '';
+  } finally { URL.revokeObjectURL(url); }
+}
+$('#camFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  let ok = false; try { const b64 = await toJpeg(f); if (b64){ const r = await fetch('/api/camera', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({jpeg_b64: b64})}); ok = r.ok; } } catch (x) {}
+  if (ok) uiNote(pick(T.camSet)); else { beep(300, 180); uiNote(pick(T.camBad)); }
+});
+$('#sensor').onclick = () => post('/api/world', {sensor: !sensorOn});
+$('#reset').onclick = () => post('/api/reset');
+$('#lang').onclick = () => { lang = zh() ? 'en' : 'zh'; keepSettings(); if (wk){ wakeStop(); if (voiceIn === 'browser') wkT = setTimeout(wakeStart, 300); } paint(); uiSay(labelOf($('#lang'))); };   // the open microphone starts again in the new language
+$('#voice').onclick = () => { if (!canSpeak) return; voice = !voice; keepSettings(); paintSwitches(); if (!voice) hush(); uiSay(labelOf($('#voice'))); };
+$('#hear').onclick = () => { if (!canSpeak) return; if (hear){ uiSay(pick(T.hear) + pick([', ', '，']) + pick(T.off)); hear = false; disarm(); } else { hear = true; uiSay(labelOf($('#hear'))); } keepSettings(); paintSwitches(); };
+$('#earsW').onclick = () => {                           // the Pi's own ears: on whenever the Pi has them, unless switched off here
+  if (ear){ earsWant = false; keepSettings(); earsStop('switch'); } else { earsWant = true; earsLost = false; earT = 0; keepSettings(); earsMaybe(); }
+  uiSay(pick(T.earsW) + pick([', ', '，']) + pick(earsWant ? T.on : T.off));
+};
+$('#wakeW').onclick = () => {                           // wake word: keeps the microphone open, so it is a switch and starts off
+  if (voiceIn === 'none'){ uiSay(pick(L.talkOff)); return; }
+  if (GENTLE){ uiSay(pick(T.wakeNoIos)); return; }
+  wakeOn = !wakeOn; wkDead = false; wkFails = 0; wkTold = 0; heard = null; keepSettings(); if (wakeOn) wakeStart(); else wakeStop();
+  paintSwitches(); paintTalk(); uiSay(labelOf($('#wakeW')) + (wakeOn ? pick(['. ', '。']) + pick(T.wakeHow) : ''));
+};
+
+// ---- touch to hear ----
+// A finger on a control reads its name. A second tap on the same control uses it. Stop is used on the first tap. The talk button also starts on a hold.
+// A press that arrives with no touch or mouse before it comes from a keyboard or a screen reader (VoiceOver, TalkBack), which has already read the name, so it is used at once.
+const CTL = 'button, summary, a';
+const elOf = t => t && t.nodeType === 1 ? t : t && t.parentElement, ctlOf = t => { const e = elOf(t); return e && e.closest ? e.closest(CTL) : null; };
+let armed = null, armT = 0, hints = 3, down = null, tch = null, slideEnd = 0;
+function disarm(){ if (armed){ armed.classList.remove('armed'); armed = null; } clearTimeout(armT); }
+function arm(b){
+  disarm(); armed = b; b.classList.add('armed'); buzz(12);
+  let t = labelOf(b); if (hints > 0 && b.id !== 'talk'){ hints--; t += pick(T.again); }
+  uiSay(t); armT = setTimeout(disarm, 6000);
+}
+function announce(b){ if (b.id === 'cStop' || b.id === 'status'){ disarm(); uiSay(labelOf(b)); } else arm(b); }
+function eat(e){ e.preventDefault(); e.stopPropagation(); }
+function readLine(d){                                  // touching a line in the conversation reads it again
+  if (!canSpeak || recOn) return; hush(); const l = d.dataset.lang === 'zh' ? 'zh' : 'en';
+  if (d.classList.contains('j')){ if (d.dataset.text) utter(d.dataset.text, l, 1, 1); else uiSay(pick(T.junoQuiet)); }
+  else if (d.classList.contains('u')) utter((l === 'zh' ? T.heard[1] : T.heard[0]) + d.textContent, l, 1.2, 1.3);
+  else utter(d.dataset.say || d.textContent, d.dataset.say ? l : 'en', 1.2, 1.3);
+}
+let wake = null;
+function stayAwake(){ try { if (navigator.wakeLock && document.visibilityState === 'visible' && !wake) navigator.wakeLock.request('screen').then(w => { wake = w; w.addEventListener('release', () => { wake = null; }); }, () => {}); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { note('page', {ev: document.visibilityState}); if (document.visibilityState === 'hidden') earsStop('hidden'); else earsMaybe(); if (unlocked) stayAwake(); if (document.visibilityState === 'visible' && unlocked && voiceIn === 'browser') wakeRevive(); });
+function firstGesture(e){                              // browsers allow speech only after the first touch, click or key
+  if (unlocked) return; unlocked = true; stayAwake();    // keep the screen on while Juno is in use
+  setTimeout(earsMaybe, 0);
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (x) {}
+  if (!canSpeak) return;
+  const t = elOf(e.target);
+  if (t && t.closest && t.closest(CTL + ', input, #log > div')){ utter(' ', lang, 1, 1); pending = null; return; }   // wakes the speech engine; the thing that was touched then speaks first
+  if (pending && voice) utter(pending.text, pending.lang, 1, 1, pending); else if (hear) utter(statusSpoken(), lang, 1.2, 1.3);
+  pending = null;
+  if (hear) utter(pick(canHold() ? T.intro : T.introTap) + (wakeOn && voiceIn !== 'none' ? ' ' + pick(T.wakeIntro) : ''), lang, 1.2, 1.3); else utter(' ', lang, 1, 1);
+}
+document.addEventListener('pointerdown', e => { down = {t: Date.now(), ctl: ctlOf(e.target), pre: false}; }, true);
+document.addEventListener('touchstart', e => {
+  const p = e.touches[0], b = ctlOf(e.target);
+  down = {t: Date.now(), ctl: b, pre: false}; tch = {x: p.clientX, y: p.clientY, ctl: b, cur: b, moved: false};
+  if (hear && unlocked && b && b !== armed && b.id !== 'talk' && !recOn){ announce(b); down.pre = true; }   // the talk button waits: a hold there means "listen"
+}, {capture: true, passive: true});
+document.addEventListener('touchmove', e => {         // slide a finger across the controls to hear each one
+  if (!hear || !tch) return;
+  const p = e.touches[0], at = document.elementFromPoint(p.clientX, p.clientY), b = at && at.closest ? at.closest(CTL) : null;
+  if (!tch.moved){ if (b === tch.ctl && Math.hypot(p.clientX - tch.x, p.clientY - tch.y) < 16) return; tch.moved = true; if (holdP && !holdP.started){ clearTimeout(holdP.timer); holdP = null; } }
+  if (b === tch.cur) return; tch.cur = b;
+  if (b && unlocked && !recOn) announce(b);
+}, {capture: true, passive: true});
+document.addEventListener('touchend', e => { if (tch && tch.moved) slideEnd = Date.now(); tch = null; firstGesture(e); }, {capture: true, passive: true});
+document.addEventListener('touchcancel', () => { tch = null; }, {capture: true, passive: true});
+document.addEventListener('keydown', e => { firstGesture(e); wakeRevive(); }, true);
+document.addEventListener('click', e => {
+  firstGesture(e); wakeRevive();
+  const t = elOf(e.target), b = t && t.closest ? t.closest(CTL) : null;
+  if (b && b.id === 'talk' && Date.now() - holdEnded < 350){ holdEnded = 0; eat(e); return; }      // this click is only the end of a hold
+  if (!hear) return;
+  if (!b){ const line = t && t.closest ? t.closest('#log > div') : null; if (line) readLine(line); return; }
+  const real = !!down && down.ctl === b && Date.now() - down.t < 3000, pre = real && down.pre; down = null;
+  if (!real){ disarm(); return; }                                                 // keyboard or screen reader: use it at once
+  if (Date.now() - slideEnd < 500){ eat(e); return; }                            // the finger was sliding: the name was already read
+  if (b.id === 'cStop' || (b.id === 'talk' && (vs || earAwake()))){ disarm(); buzz(60); if (!pre && b.id === 'cStop') uiSay(labelOf(b)); return; }   // never ask twice for a stop, or to finish talking
+  if (b.id === 'status'){ eat(e); disarm(); if (!pre) uiSay(labelOf(b)); return; }
+  if (armed === b && !pre){ disarm(); buzz(40); if (b.id !== 'talk') beep(); return; }   // second tap: let the control do its job
+  eat(e); if (!pre) arm(b);
+}, true);
+
+if (dbg) hello();
+paint(); poll();
+</script>
+</body>
+</html>
